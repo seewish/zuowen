@@ -227,7 +227,11 @@ async function pushToGithub(token, data, sha) {
       await ghFetchRetry(token, 'POST', '/repos/' + CFG.repo + '/git/refs', {
         ref: 'refs/heads/' + CFG.branch, sha: ref.object.sha
       });
-      r = await ghFetchRetry(token, 'PUT', p, body);
+      /* 新分支上还没有这个文件 → 必须去掉 sha，否则 GitHub 报
+         "sha wasn't supplied"（其实是不该提供 sha） */
+      const body2 = Object.assign({}, body);
+      delete body2.sha;
+      r = await ghFetchRetry(token, 'PUT', p, body2);
     } else {
       throw e;
     }
