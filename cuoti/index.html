@@ -479,7 +479,7 @@ body{background:linear-gradient(180deg,#CDEBFA 0%,var(--bg) 38%)!important}
   display:flex;gap:10px;flex-wrap:wrap;white-space:nowrap;overflow:hidden">
   <span id="d-js">JS:加载中</span>
   <span id="d-bind">按钮:未绑定</span>
-  <span id="d-api">接口:未连</span>
+  <span id="d-api">数据:本地</span>
   <span id="d-err" style="color:#f66"></span>
 </div>
 
@@ -2762,13 +2762,13 @@ function renderGrade(){
       has = true;
       h += '<div class="qh" style="margin-bottom:6px">她写的（手写）</div>' +
         '<div style="background:#fff;border:.5px solid var(--line);border-radius:10px;padding:8px;margin-bottom:10px">' +
-        '<img src="/api/photo?p=' + encodeURIComponent(it.笔迹) + '" style="max-width:100%;border-radius:6px;display:block"></div>';
+        (it.笔迹 ? '<img src="' + it.笔迹 + '" style="max-width:100%;border-radius:6px;display:block"></div>' : '<div class="note">（没有存笔迹图片）</div>');
     }
     if(it.照片){
       has = true;
       h += '<div class="qh" style="margin-bottom:6px">她写的（拍照）</div>' +
         '<div style="background:#fff;border:.5px solid var(--line);border-radius:10px;padding:8px;margin-bottom:10px">' +
-        '<img src="/api/photo?p=' + encodeURIComponent(it.照片) + '" style="max-width:100%;border-radius:6px;display:block"></div>';
+        (it.照片 ? '<img src="' + it.照片 + '" style="max-width:100%;border-radius:6px;display:block"></div>' : '<div class="note">（没有存照片）</div>');
     }
     if(!has) h += '<div class="note">没有留下答题内容，可能是空提交。</div>';
 
@@ -2899,11 +2899,11 @@ function openFix(id){ S.fixId = id; go("v-p-fix");
     if(it.原图路径){
       img.innerHTML = '<div class="sub" style="margin-bottom:8px">孩子拍的</div>' +
         '<div style="background:var(--bg);border-radius:10px;padding:8px">' +
-        '<img src="/api/photo?p=' + encodeURIComponent(it.原图路径) +
+        '<img src="' + it.原图路径 +
         '" style="max-width:100%;border-radius:8px;display:block"></div>';
       img.classList.remove("hide");
     } else {
-      img.innerHTML = '<div class="note">孩子拍的照片找不到，可能是没上传成功。</div>';
+      img.innerHTML = '<div class="note">（这题没有存原图）</div>';
     }
   });
 }
@@ -2933,7 +2933,7 @@ function boot(){
     return;
   }
   api("/today", null, function(j){
-    diag("api", "接口:正常");
+    diag("api", "数据:正常");
     S.items = j.items || []; S.debt = j.debt || 0;
     if(!S.items.length && !S.debt){
       go("v-login");
@@ -2943,7 +2943,7 @@ function boot(){
       go("v-home");
     }
   }, function(){
-    diag("api", "接口:失败");
+    diag("api", "数据:失败");
   });
 }
 
