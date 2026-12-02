@@ -14,6 +14,22 @@
 
   var DB_NAME = 'ocean_cuoti';
   var DB_VER = 2;
+  /* 同步相关：只同步这几张表（题库/知识点基线/设置 属静态或本机配置） */
+  var SYNC_TABLE_LIST = ['错题', '待批改', '作业批次', '重做记录', '待办'];
+  /* 待同步的删除记录（墓碑）。
+     本地删除是即时的（孩子马上看不到），但删除信号必须传出去，
+     所以把被删记录的最小信息暂存在这里，exportAll 时一起带给云端。 */
+  var PENDING_DELETES = {};
+  /* 时间戳合理性下限：早于 2000-01-01 视为无有效同步戳 */
+  var TS_FLOOR = 946684800000;
+  /* 各表的主键字段（与后端一致） */
+  var KEY_FIELD_MAP = {
+    '错题': '编号',
+    '待批改': '编号',
+    '作业批次': '批次编号',
+    '重做记录': '记录编号',
+    '待办': '编号'
+  };
   var _db = null;
   var _mem = { 错题: [], 知识点: [], 题库: [], 待办: [], 重做记录: [], 试卷: [], 设置: [], 作业批次: [], 待批改: [] };
   var _seeded = false;
@@ -48,13 +64,28 @@
     });
   }
 
-  function getAll(store) {
+  /* 读取一张表。
+     includeDeleted=true 时连墓碑（_deleted）一起返回 —— 只有 exportAll 需要，
+     因为删除信号必须传出去；其余业务读取一律只返回活记录。 */
+  function getAll(store, includeDeleted) {
     return tx(store, 'readonly').then(function (os) {
       return new Promise(function (resolve, reject) {
         var r = os.getAll();
-        r.onsuccess = function () { resolve(r.result || []); };
+        r.onsuccess = function () {
+          var rows = r.result || [];
+          resolve(includeDeleted ? rows : aliveOnly(rows));
+        };
         r.onerror = function () { reject(r.error); };
       });
+    });
+  }
+
+  /* 过滤掉已删除（墓碑）的记录。
+     删除采用墓碑标记，保证删除信号能同步到其他设备；
+     读取时统一过滤掉，用户看不到、也不会再出现在清单里。 */
+  function aliveOnly(rows) {
+    return (rows || []).filter(function (r) {
+      return !(r && (r._deleted === true || r._deleted === 1));
     });
   }
 
@@ -68,10 +99,17 @@
     });
   }
 
+  /* 删除一条记录。
+     注意：IndexedDB 的 key 必须与存入时的类型完全一致。
+     记录的主键（如「编号」）是数字，若用字符串去 delete 会静默失败
+     （不报错，但也没删掉）—— 这在同步场景很致命：墓碑永远删不掉本地记录。
+     所以这里把纯数字字符串自动转回数字。 */
   function del(store, key) {
+    var k = key;
+    if (typeof k === 'string' && /^-?\d+$/.test(k)) k = Number(k);
     return tx(store, 'readwrite').then(function (os) {
       return new Promise(function (resolve, reject) {
-        var r = os.delete(key);
+        var r = os.delete(k);
         r.onsuccess = function () { resolve(); };
         r.onerror = function () { reject(r.error); };
       });
@@ -327,6 +365,57 @@
   }
 
   /* ---------- 新增错题 ---------- */
+  /* ---------- 设备号：保证跨设备编号不冲突 ----------
+     IndexedDB 自增主键在每台设备都从 1 开始，两台设备各自新建记录必然撞号，
+     同步时一条会静默覆盖另一条。解决办法：新建记录的编号加设备前缀，
+     形如 设备号*100000 + 本地序号。设备号 3 位（1~999），本地序号 5 位内。
+     本地逻辑（自增、索引、按编号查找）完全不变，只是号段不同。 */
+  var DEVICE_NO = 0;
+
+  function loadDeviceNo() {
+    if (DEVICE_NO) return DEVICE_NO;
+    try {
+      var s = window.localStorage.getItem('ocean_cuoti_device_no');
+      if (s) { DEVICE_NO = parseInt(s, 10) || 0; }
+    } catch (e) {}
+    if (!DEVICE_NO) {
+      /* 从设备ID派生一个稳定的 1~999 设备号 */
+      var id = '';
+      try {
+        if (typeof CuotiMerge !== 'undefined') id = CuotiMerge.deviceId(window.localStorage);
+      } catch (e) {}
+      var h = 0;
+      for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+      DEVICE_NO = (h % 999) + 1;
+      try { window.localStorage.setItem('ocean_cuoti_device_no', String(DEVICE_NO)); } catch (e) {}
+    }
+    return DEVICE_NO;
+  }
+
+  /* 全局唯一编号 = 设备号 * 1000000 + 本地自维护序号
+     不能依赖 IndexedDB 的 autoIncrement：
+       · autoIncrement 基于「当前最大 key + 1」，导入他机高编号后会跳号
+       · 且会与 put 时给出的显式 key 打架，造成一条记录被写两遍
+     所以自己维护一个本地序号计数器（存在 localStorage）。 */
+  var SEQ_KEY = 'ocean_cuoti_seq';
+
+  function nextLocalSeq() {
+    try {
+      var n = parseInt(window.localStorage.getItem(SEQ_KEY) || '0', 10) || 0;
+      n += 1;
+      if (n > 999999) n = 1;         /* 序号上限保护 */
+      window.localStorage.setItem(SEQ_KEY, String(n));
+      return n;
+    } catch (e) {
+      return Math.floor(Math.random() * 999999) + 1;
+    }
+  }
+
+  /* 生成全局唯一编号 */
+  function newGlobalId() {
+    return loadDeviceNo() * 1000000 + nextLocalSeq();
+  }
+
   function add_error_item(kw) {
     kw = kw || {};
     return ensure_point(kw['知识点'] || '', kw['单元'] || '', kw['教材页码'] || '', kw['学科'] || '数学', kw['年级'] || 4)
@@ -346,7 +435,10 @@
           '待确认': kw['待确认'] || 0, '已确认': kw['已确认'] === undefined ? 1 : kw['已确认'],
           '备注': kw['备注'] || '', '创建时间': new Date().toISOString().slice(0, 19)
         };
-        return put('错题', rec).then(function (id) { rec['编号'] = id; return id; });
+        /* 编号直接用全局唯一值（设备号*1000000 + 本地序号） */
+        var gid = newGlobalId();
+        rec['编号'] = gid;
+        return put('错题', rec).then(function () { return gid; });
       });
   }
 
@@ -357,7 +449,7 @@
   function today_items() {
     var today = isoDate(new Date());
     return getAll('错题').then(function (items) {
-      return items.filter(function (it) {
+      return aliveOnly(items).filter(function (it) {
         return it['待复习日'] && it['待复习日'] <= today &&
           it['掌握状态'] !== '已掌握' && it['已确认'] === 1 &&
           String(it['题干文本'] || '') !== '';
@@ -421,7 +513,7 @@
 
   routes['/stats'] = function () {
     return Promise.all([getAll('错题'), getAll('知识点'), weak_points(10)]).then(function (r) {
-      var items = r[0], points = r[1], weak = r[2];
+      var items = aliveOnly(r[0]), points = r[1], weak = r[2];
       var m = { '未掌握': 0, '同类': 0, '变式': 0, '验收': 0 };
       items.forEach(function (it) {
         var st = it['掌握状态'] || '未掌握';
@@ -693,12 +785,59 @@
     }
     chain = chain.then(function () {
       return put('重做记录', {
+        '记录编号': newGlobalId(),   /* 全局唯一 */
         '错题编号': Number(itemId), '结果': correct ? 1 : 0,
         '用时秒': seconds || 0, '时间': new Date().toISOString()
       });
     });
     return chain.then(function () { return { '进度': p, '已过关': consecutive_pass(p) }; });
   }
+
+  /* 删除一条错题（打墓碑标记，跨设备同步时不会复活） */
+  routes['/del'] = function (data) {
+    var id = Number(data['item_id'] || data['编号'] || data['id']);
+    if (!id) return { 'ok': false, 'error': '缺少编号' };
+    var ts = Date.now();
+    var dev = (typeof CuotiMerge !== 'undefined') ? CuotiMerge.deviceId(window.localStorage) : 'local';
+
+    return getAll('错题').then(function (items) {
+      var it = items.find(function (x) { return x['编号'] === id; });
+      if (!it) return { 'ok': false, 'error': '找不到这条错题' };
+      it['_deleted'] = 1;
+      it['_syncTs'] = ts;
+      it['_syncDev'] = dev;
+      /* 记录待同步的删除信号 */
+      (PENDING_DELETES['错题'] = PENDING_DELETES['错题'] || []).push({
+        '编号': id, '_deleted': 1, '_syncTs': ts, '_syncDev': dev
+      });
+      /* 立刻从本地移除（孩子马上看不到） */
+      return del('错题', id).then(function () {
+        /* 级联：相关的待批改、重做记录、待办也打墓碑 */
+        var chain = Promise.resolve();
+        ['待批改', '重做记录'].forEach(function (t) {
+          chain = chain.then(function () {
+            return getAll(t).then(function (rows) {
+              var c = Promise.resolve();
+              rows.forEach(function (r) {
+                if (r['错题编号'] === id) {
+                  r['_deleted'] = 1; r['_syncTs'] = ts; r['_syncDev'] = dev;
+                  var kf = (t === '重做记录') ? '记录编号' : '编号';
+                  (PENDING_DELETES[t] = PENDING_DELETES[t] || []).push({
+                    kf: r[kf], '_deleted': 1, '_syncTs': ts, '_syncDev': dev
+                  });
+                  c = c.then(function () { return del(t, r[kf]); });
+                }
+              });
+              return c;
+            });
+          });
+        });
+        return chain.then(function () {
+          return { 'ok': true, 'id': id };
+        });
+      });
+    });
+  };
 
   routes['/keepfail'] = function (data) {
     return getAll('错题').then(function (items) {
@@ -815,7 +954,7 @@
   function get_or_create_batch() {
     return today_batch().then(function (b) {
       if (b) return b['批次编号'];
-      var bid = Date.now();
+      var bid = loadDeviceNo() * 10000000000 + Date.now();   /* 设备号前缀，避免跨设备撞号 */
       return put('作业批次', {
         '批次编号': bid, '日期': isoDate(new Date()), '总题数': 0, '已答题数': 0,
         '状态': '进行中', '开始时间': new Date().toISOString().slice(0, 19),
@@ -827,6 +966,7 @@
   function add_submission(batch_id, item_id, order, mode, ink, photo, mine, seconds) {
     return get_or_create_batch().then(function (bid) {
       return put('待批改', {
+        '编号': newGlobalId(),   /* 全局唯一，避免跨设备撞号 */
         '批次编号': bid, '错题编号': item_id, '题序': order,
         '答题方式': mode || '手写', '笔迹': ink || '', '照片': photo || '',
         '孩子写法': mine || '', '用时秒': seconds || 0, '批改结果': '待批改',
@@ -951,6 +1091,135 @@
       shift_schedule: shift_schedule, weak_points: weak_points, roll_paper: roll_paper,
       bank_stats: bank_stats, variants_for: variants_for, similar: similar
     },
+
+    /* ---------- 同步：导出/导入全量数据 ---------- */
+    /* 导出会给每条记录补上 _syncTs / _syncDev 同步戳 */
+    exportAll: function (ts, dev) {
+      var tables = {};
+      var chain = Promise.resolve();
+      SYNC_TABLE_LIST.forEach(function (t) {
+        chain = chain.then(function () {
+          return getAll(t, true).then(function (rows) {
+            var kf = KEY_FIELD_MAP[t] || '编号';
+            var merged = (rows || []).slice();
+            /* 加上待同步的删除记录（墓碑）—— 删除信号必须传出去 */
+            var keys = {};
+            merged.forEach(function (r) { keys[String(r[kf])] = true; });
+            (PENDING_DELETES[t] || []).forEach(function (p) {
+              var key = String(p[kf]);
+              if (keys[key]) return;
+              var o2 = {};
+              o2[kf] = p[kf];
+              o2._deleted = 1;
+              o2._syncTs = p._syncTs;
+              o2._syncDev = p._syncDev;
+              merged.push(o2);
+            });
+            tables[t] = merged.map(function (r) {
+              var o = Object.assign({}, r);
+              o._syncTs = (typeof o._syncTs === 'number' && o._syncTs > TS_FLOOR) ? o._syncTs : (ts || Date.now());
+              o._syncDev = o._syncDev || dev || 'local';
+              return o;
+            });
+          });
+        });
+      });
+      return chain.then(function () {
+        /* 待同步的删除记录已经带上了，清空队列 */
+        PENDING_DELETES = {};
+        return { tables: tables, ts: ts || Date.now(), dev: dev || 'local', exportedAt: new Date().toISOString() };
+      });
+    },
+
+    /* 导入合并后的全量数据。
+       注意：绝不能「先清空再写入」——同步过程中会有时间窗本地是空的，
+       一旦中途失败就丢数据。这里改成按主键增量 upsert：
+         · 远端有、本地没有 → 插入
+         · 两边都有            → 覆盖（远端已是合并结果）
+         · 远端标记 _deleted   → 删掉本地这条
+       本地有、远端没有的记录保持不动（合并算法保证远端已包含本地独有的）。 */
+    importAll: function (payload) {
+      if (!payload || !payload.tables) return Promise.resolve({ ok: false, error: '数据格式不对' });
+      var chain = Promise.resolve();
+      var counts = {};
+
+      SYNC_TABLE_LIST.forEach(function (t) {
+        chain = chain.then(function () {
+          var kf = KEY_FIELD_MAP[t] || '编号';
+          var rows = payload.tables[t] || [];
+          /* 读本地表要包含墓碑：本地已有的墓碑记录也要能被远端覆盖/确认 */
+          return getAll(t, true).then(function (local) {
+            var localMap = {};
+            (local || []).forEach(function (r) {
+              var k = r[kf];
+              localMap[(k === undefined || k === null) ? '' : String(k)] = r;
+            });
+
+            var added = 0, updated = 0, removed = 0;
+            var c2 = Promise.resolve();
+
+            rows.forEach(function (r) {
+              c2 = c2.then(function () {
+                var k = r[kf];
+                var key = (k === undefined || k === null) ? '' : String(k);
+                if (!key) return;
+
+                /* 墓碑：远端说这条被删了 → 本地真正删除 */
+                if (r._deleted === true || r._deleted === 1) {
+                  if (localMap[key]) {
+                    return del(t, key).then(function () { removed++; });
+                  }
+                  return;
+                }
+
+                /* 主键类型必须与本地一致（本地是数字）。
+                   若远端传来的是字符串，写入会产生「数字键 + 字符串键」两条记录，
+                   导致同一条错题出现两次。 */
+                var rec = r;
+                if (typeof rec[kf] === 'string' && /^-?\d+$/.test(rec[kf])) {
+                  rec = Object.assign({}, rec);
+                  rec[kf] = Number(rec[kf]);
+                }
+
+                if (localMap[key]) {
+                  /* 已存在 → 覆盖 */
+                  return put(t, rec).then(function () { updated++; });
+                }
+                /* 不存在 → 插入 */
+                return put(t, rec).then(function () { added++; });
+              });
+            });
+
+            /* 远端已经没有的本地墓碑 → 清掉本地这条。
+               合并算法会把「过期墓碑」（超过 180 天）从结果里剔除，
+               但本地库里那条还留着，这里一并清掉，避免无限堆积。 */
+            var remoteKeys = {};
+            rows.forEach(function (r) {
+              var kk = r[kf];
+              remoteKeys[(kk === undefined || kk === null) ? '' : String(kk)] = true;
+            });
+            Object.keys(localMap).forEach(function (lk) {
+              if (remoteKeys[lk]) return;
+              var lr = localMap[lk];
+              if (lr && (lr._deleted === true || lr._deleted === 1)) {
+                c2 = c2.then(function () {
+                  return del(t, lr[kf]).then(function () { removed++; });
+                });
+              }
+            });
+
+            return c2.then(function () {
+              counts[t] = { added: added, updated: updated, removed: removed };
+            });
+          });
+        });
+      });
+
+      return chain.then(function () {
+        return { ok: true, counts: counts };
+      });
+    },
+
     reset: function () {
       return Promise.all(['错题', '知识点', '题库', '待办', '重做记录', '试卷', '设置', '作业批次', '待批改'].map(clearStore))
         .then(function () { _seeded = false; return seed(); });
