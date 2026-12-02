@@ -12,3 +12,6 @@ Thumbs.db
 desktop.ini
 .DS_Store
 node_modules/
+
+# 运行时数据文件 —— 归 data 分支管，不进 main
+cuoti-data.json

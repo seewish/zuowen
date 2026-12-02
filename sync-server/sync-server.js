@@ -67,7 +67,9 @@ function loadConfig() {
   return {
     port: Number(cfg.port || env.SYNC_PORT || 8919),
     repo: cfg.repo || 'seewish/zuowen',
-    branch: cfg.branch || 'main',
+    /* 数据分支：与代码分支（main）分开，避免每次同步都产生一次
+       提交去和代码提交抢位置（non-fast-forward 冲突）。 */
+    branch: cfg.branch || 'data',
     file: cfg.file || 'cuoti-data.json',
     tokenFile: cfg.tokenFile || 'gh_token.txt',
     key: cfg.key || '',                 /* 可选口令，空 = 不校验 */
@@ -214,7 +216,22 @@ async function pushToGithub(token, data, sha) {
     branch: CFG.branch
   };
   if (sha) body.sha = sha;
-  const r = await ghFetchRetry(token, 'PUT', p, body);
+  let r;
+  try {
+    r = await ghFetchRetry(token, 'PUT', p, body);
+  } catch (e) {
+    /* 分支不存在（首次运行）→ 用 Git 引用 API 创建分支后再推 */
+    if (e.status === 404 || e.status === 422) {
+      console.log('[同步服务] 数据分支不存在，正在创建: ' + CFG.branch);
+      const ref = await ghFetchRetry(token, 'GET', '/repos/' + CFG.repo + '/git/ref/heads/main');
+      await ghFetchRetry(token, 'POST', '/repos/' + CFG.repo + '/git/refs', {
+        ref: 'refs/heads/' + CFG.branch, sha: ref.object.sha
+      });
+      r = await ghFetchRetry(token, 'PUT', p, body);
+    } else {
+      throw e;
+    }
+  }
   return r && r.content ? r.content.sha : null;
 }
 

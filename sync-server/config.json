@@ -1,7 +1,7 @@
 {
   "port": 8919,
   "repo": "seewish/zuowen",
-  "branch": "main",
+  "branch": "data",
   "file": "cuoti-data.json",
   "tokenFile": "gh_token.txt",
   "key": "",
