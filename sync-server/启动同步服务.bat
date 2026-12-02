@@ -1,48 +1,57 @@
 @echo off
 chcp 65001 >nul
-title 海洋学习屋 · 错题本同步服务
 cd /d "%~dp0"
 
-echo.
-echo   ============================================
-echo     海洋学习屋 - 错题本同步服务
-echo   ============================================
-echo.
+rem ---------- locate node ----------
+set "NODE_EXE="
 
-where node >nul 2>nul
-if errorlevel 1 (
-  echo   [错误] 没找到 Node.js
-  echo   请先安装: https://nodejs.org  ^(选 LTS 版^)
-  echo.
-  pause
-  exit /b 1
-)
+if defined SYNC_NODE if exist "%SYNC_NODE%" set "NODE_EXE=%SYNC_NODE%"
 
-if exist "gh_token.txt" (
-  echo   [1/2] 找到 gh_token.txt
-) else (
-  echo   [1/2] 没找到 gh_token.txt
-  echo.
-  echo   首次使用需要 GitHub 凭据。两种方式二选一:
-  echo.
-  echo   A^) 在本目录新建 gh_token.txt 文件，把 GitHub Token 粘进去保存
-  echo      ^(打开 https://github.com/settings/tokens/new 生成^)
-  echo.
-  echo   B^) 设置环境变量 GITHUB_TOKEN 后再启动
-  echo.
-  echo   Token 需要 repo 权限。生成时勾上 "Contents: Read and write" 即可。
-  echo.
-  pause
+if not defined NODE_EXE for /f "delims=" %%i in ('where node 2^>nul') do if not defined NODE_EXE set "NODE_EXE=%%i"
+
+if not defined NODE_EXE call :scan_wb
+
+if not defined NODE_EXE if exist "%ProgramFiles%\nodejs\node.exe" set "NODE_EXE=%ProgramFiles%\nodejs\node.exe"
+if not defined NODE_EXE if exist "%ProgramFiles(x86)%\nodejs\node.exe" set "NODE_EXE=%ProgramFiles(x86)%\nodejs\node.exe"
+if not defined NODE_EXE if exist "%LOCALAPPDATA%\Programs\nodejs\node.exe" set "NODE_EXE=%LOCALAPPDATA%\Programs\nodejs\node.exe"
+
+if not defined NODE_EXE goto :nonode
+
+rem ---------- run ----------
+if "%1"=="--silent" (
+  "%NODE_EXE%" sync-server.js >> "sync-server.log" 2>&1
+  goto :eof
 )
 
 echo.
-echo   [2/2] 启动中...
+echo   ============================================
+echo     Ocean Study Home - Sync Server
+echo   ============================================
 echo.
-echo   手机上打开错题本，点"同步"，填这个地址:
+echo   Node: %NODE_EXE%
+if exist "gh_token.txt" (echo   Credential: gh_token.txt) else (echo   Credential: system git credential manager)
 echo.
-
-node sync-server.js
-
+echo   Starting...
 echo.
-echo   服务已退出。
+echo   On phone: open cuoti, tap Sync, enter this address:
+echo.
+"%NODE_EXE%" sync-server.js
+echo.
+echo   Server stopped.
 pause
+goto :eof
+
+:scan_wb
+set "WBROOT=%USERPROFILE%\.workbuddy\binaries\node\versions"
+if not exist "%WBROOT%" goto :eof
+for /f "delims=" %%d in ('dir /b /o-n "%WBROOT%" 2^>nul') do (
+  if not defined NODE_EXE if exist "%WBROOT%\%%d\node.exe" set "NODE_EXE=%WBROOT%\%%d\node.exe"
+)
+goto :eof
+
+:nonode
+echo   [ERROR] Node.js not found
+echo     A^) Install Node.js from https://nodejs.org
+echo     B^) Set env var SYNC_NODE to full path of node.exe
+pause
+exit /b 1
