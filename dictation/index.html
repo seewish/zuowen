@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="家默小助手">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>家默小助手</title>
+<script src="lib/builtin.js"></script>
+<script src="chars.js"></script>
+<style>
+:root{
+  --blue:#3BA7E6; --blue-l:#E6F4FC; --green:#639922; --green-l:#EAF3DE;
+  --red:#E24B4A; --red-l:#FCE9E9; --orange:#EF9F27; --amber-l:#FFF6DC;
+  --bg:#EAF6FC; --card:#FFFFFF; --ink:#173B52; --sub:#5B7A8C; --line:#C9E6F4;
+  --sand:#FFD93B; --coral:#FF9FC4; --sea:#7FC7E8; --sea-d:#3BA7E6;
+  --radius:16px; --safe-b:env(safe-area-inset-bottom,0px);
+}
+/* 护眼模式：暖色低饱和 */
+body.eyecare{
+  --blue:#3f8fc4; --blue-l:#e8f2f9; --green:#4f9a63; --green-l:#e9f4ea;
+  --red:#c96a5e; --red-l:#f9ebe8; --orange:#c9913f; --amber-l:#fbf2e2;
+  --bg:#f2ece0; --card:#fbf7ef; --ink:#4a4034; --sub:#8a7c62; --line:#e6dcc8;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:"PingFang SC","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+  background:var(--bg);color:var(--ink);-webkit-user-select:none;user-select:none;
+  -webkit-text-size-adjust:100%;transition:background .3s;
+}
+#app{max-width:860px;margin:0 auto;padding:16px 18px calc(96px + var(--safe-b));min-height:100%}
+.view{display:none;animation:fadeIn .22s ease}
+.view.on{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.top{display:flex;align-items:center;gap:12px;margin:6px 0 16px}
+.top h1{font-size:25px;flex:1;display:flex;align-items:center;gap:10px;min-width:0}
+.top h1 .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#f59e0b,#ea580c);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:800;flex-shrink:0}
+.pchip{display:flex;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--line);
+  border-radius:99px;padding:6px 14px 6px 8px;font-size:15px;font-weight:600;cursor:pointer;flex-shrink:0}
+.pchip .av{width:30px;height:30px;font-size:22px;display:flex;align-items:center;justify-content:center}
+
+.card{background:var(--card);border-radius:var(--radius);padding:18px;margin-bottom:14px;
+  box-shadow:0 1px 3px rgba(15,23,42,.07)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;cursor:pointer;
+  border-radius:12px;font-family:inherit;font-size:16px;padding:12px 20px;transition:transform .06s;min-height:50px}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:var(--blue);color:#fff;font-weight:600}
+.btn.green{background:var(--green);color:#fff;font-weight:600}
+.btn.red{background:var(--red);color:#fff;font-weight:600}
+.btn.ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.btn.warn{background:var(--amber-l);color:var(--orange);border:1.5px solid #f3d9a4}
+.btn.big{font-size:20px;padding:16px 28px;border-radius:14px;min-height:60px}
+.btn.block{width:100%}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:10px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+
+.list-item{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:var(--radius);
+  padding:15px 18px;margin-bottom:12px;box-shadow:0 1px 3px rgba(15,23,42,.07)}
+.list-item .info{flex:1;min-width:0}
+.list-item .name{font-size:18px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-block;font-size:12px;padding:3px 10px;border-radius:99px;font-weight:600;margin-top:6px}
+.badge.yw{background:var(--blue-l);color:var(--blue)}
+.badge.yy{background:var(--green-l);color:var(--green)}
+.badge.voice{background:#ede9fe;color:#6d28d9}
+.badge.grp{background:#f1f5f9;color:var(--sub);margin-left:6px}
+.mini{font-size:13px;color:var(--sub);margin-top:4px}
+.iconbtn{width:52px;height:52px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);
+  font-size:20px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+
+label.f{display:block;font-size:14px;color:var(--sub);margin:16px 0 8px;font-weight:600}
+input[type=text],select,textarea{
+  width:100%;font-family:inherit;font-size:17px;padding:14px;border:1.5px solid var(--line);
+  border-radius:12px;background:var(--card);color:var(--ink);-webkit-user-select:text;user-select:text}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue)}
+select{min-height:54px}
+textarea{min-height:150px;line-height:1.9;resize:vertical}
+.seg{display:flex;background:var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:none;background:transparent;font-family:inherit;font-size:15px;padding:13px 0;
+  border-radius:9px;color:var(--sub);cursor:pointer;font-weight:600;min-height:48px}
+.seg button.on{background:var(--card);color:var(--blue);box-shadow:0 1px 4px rgba(15,23,42,.12)}
+.stepper{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.stepper button{width:64px;height:54px;border:none;background:rgba(0,0,0,.03);font-size:24px;cursor:pointer;color:var(--blue)}
+.stepper .val{flex:1;text-align:center;font-size:20px;font-weight:700}
+.switch-row{display:flex;justify-content:space-between;align-items:center;padding:14px 2px;gap:12px}
+.switch-row .t{font-size:16px}
+.switch-row .d{font-size:12px;color:var(--sub);margin-top:3px}
+.toggle{position:relative;width:62px;height:38px;border-radius:99px;background:#cbd5e1;border:none;
+  transition:background .2s;cursor:pointer;flex-shrink:0}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:32px;height:32px;border-radius:50%;
+  background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.toggle.on{background:var(--green)}
+.toggle.on::after{transform:translateX(24px)}
+details.adv{border:1.5px solid var(--line);border-radius:12px;padding:4px 16px;margin-top:14px;background:var(--card)}
+details.adv summary{font-size:15px;font-weight:700;padding:12px 0;cursor:pointer;color:var(--sub);list-style:none}
+details.adv summary::before{content:"⚙ ";}
+
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:10px 18px;
+  font-size:15px;font-weight:600;color:var(--sub);cursor:pointer;min-height:44px}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.bcard{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(15,23,42,.07);
+  display:flex;flex-direction:column;gap:8px}
+.bcard .nm{font-size:16px;font-weight:700;line-height:1.4}
+.bcard .pv{font-size:13px;color:var(--sub);line-height:1.8;max-height:76px;overflow:hidden;
+  border-top:1px dashed var(--line);padding-top:8px}
+
+.play-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.play-count{font-size:17px;color:var(--sub);font-weight:600}
+.play-word-big{font-size:52px;font-weight:800;text-align:center;padding:6px 0;min-height:70px;
+  display:flex;align-items:center;justify-content:center;letter-spacing:1px;word-break:break-all}
+.hint-box{background:var(--amber-l);border:1.5px solid #f3d9a4;border-radius:12px;padding:12px 16px;
+  font-size:17px;color:#92400e;text-align:center;min-height:24px;margin:8px 0}
+.count-ring{width:170px;height:170px;border-radius:50%;margin:16px auto;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;background:conic-gradient(var(--blue) calc(var(--p,1)*1turn),var(--line) 0);
+  position:relative}
+.count-ring::before{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--card)}
+.count-ring .n{position:relative;font-size:58px;font-weight:800;color:var(--blue);line-height:1}
+.count-ring .u{position:relative;font-size:14px;color:var(--sub)}
+.progress{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0 4px}
+.progress i{display:block;height:100%;background:var(--blue);border-radius:99px;transition:width .3s}
+.big2{display:flex;gap:12px;margin-top:14px}
+.big2 .btn{flex:1;font-size:19px;min-height:64px}
+.listen-btn{width:100%;font-size:24px;min-height:76px;margin-top:14px}
+
+.review-word{font-size:52px;font-weight:800;text-align:center;padding:16px 0 4px;letter-spacing:2px;word-break:break-all}
+.review-py{text-align:center;color:var(--sub);font-size:19px}
+.review-hint{text-align:center;color:var(--sub);font-size:17px;min-height:24px}
+.choice3{display:flex;gap:10px;margin-top:18px}
+.choice3 .btn{flex:1;flex-direction:column;font-size:19px;min-height:92px;line-height:1.3}
+.choice3 .btn .sm{font-size:12px;font-weight:400;opacity:.85}
+.ocr-note{margin-top:12px;border:1.5px dashed var(--line);border-radius:12px;padding:10px 14px;background:var(--card)}
+.ocr-note summary{font-size:14px;font-weight:700;color:var(--sub);cursor:pointer;list-style:none;padding:6px 0}
+.ocr-note .txt{font-size:15px;line-height:1.9;color:var(--sub);white-space:pre-wrap;max-height:180px;overflow:auto;
+  -webkit-user-select:text;user-select:text;border-top:1px dashed var(--line);padding-top:8px;margin-top:4px}
+#rv-thumb{position:fixed;right:14px;top:74px;width:104px;height:132px;object-fit:cover;border-radius:12px;
+  border:2px solid var(--card);box-shadow:0 3px 12px rgba(15,23,42,.25);z-index:40;background:var(--line)}
+.allwords{margin-top:16px;border-top:1px dashed var(--line);padding-top:10px}
+.allwords li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 4px;
+  border-bottom:1px dashed var(--line);font-size:17px;list-style:none}
+.mk{font-size:14px;font-weight:800;border-radius:99px;padding:3px 12px;white-space:nowrap}
+.mk.ok{background:var(--green-l);color:var(--green)}
+.mk.no{background:var(--red-l);color:var(--red)}
+.mk.un{background:#ede9fe;color:#6d28d9}
+.mk.none{background:#f1f5f9;color:var(--sub)}
+.pend-item{background:var(--card);border:1.5px solid #ddd6fe;border-radius:14px;padding:14px;margin-bottom:10px}
+.pend-item .w{font-size:20px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.pend-item .row .btn{flex:1;min-height:56px;font-size:18px}
+
+.sum-grid{display:flex;gap:10px;margin:8px 0 16px}
+.sum-grid .cell{flex:1;background:var(--card);border-radius:14px;padding:14px 6px;text-align:center;box-shadow:0 1px 3px rgba(15,23,42,.07)}
+.sum-grid .num{font-size:32px;font-weight:800}
+.sum-grid .lab{font-size:12px;color:var(--sub);margin-top:2px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:8px}
+.photos img{width:100%;border-radius:10px;cursor:pointer;display:block}
+.ocr-drop{border:2.5px dashed var(--line);border-radius:14px;padding:28px 16px;text-align:center;
+  color:var(--sub);cursor:pointer;background:var(--card)}
+.ocr-drop .big{font-size:44px}
+#ocr-bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin:12px 0}
+#ocr-bar i{display:block;height:100%;width:0;background:var(--orange);transition:width .3s}
+
+/* 语音录词 */
+.mic-wrap{text-align:center;padding:6px 0 2px}
+.mic-btn{width:190px;height:190px;border-radius:50%;border:none;background:var(--blue);color:#fff;
+  cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  box-shadow:0 8px 24px rgba(37,99,235,.32);transition:transform .08s,background .2s}
+.mic-btn:active{transform:scale(.95)}
+.mic-btn.on{background:var(--red);box-shadow:0 8px 24px rgba(220,38,38,.35);animation:micPulse 1.15s infinite}
+.mic-btn .ico{font-size:62px;line-height:1}
+.mic-btn .txt{font-size:16px;font-weight:700}
+@keyframes micPulse{
+  0%{box-shadow:0 0 0 0 rgba(220,38,38,.42),0 8px 24px rgba(220,38,38,.3)}
+  100%{box-shadow:0 0 0 42px rgba(220,38,38,0),0 8px 24px rgba(220,38,38,.3)}
+}
+.mic-hint{font-size:16px;color:var(--sub);margin-top:12px;line-height:1.8}
+.rec-timer{font-size:44px;font-weight:800;color:var(--red);margin-top:12px;letter-spacing:2px}
+.rec-count{font-size:20px;font-weight:700;margin-bottom:14px}
+.rec-count b{color:var(--blue);font-size:26px}
+.rec-err{color:var(--red);font-size:15px;line-height:1.8;margin-top:12px;display:none}
+.voice-row{display:flex;align-items:center;gap:10px;background:var(--card);border:1.5px solid var(--line);
+  border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.voice-row .no{width:30px;font-size:17px;font-weight:800;color:var(--sub);flex-shrink:0}
+.voice-row .nm{flex:1;min-width:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.voice-row .nm i{font-style:normal;color:var(--sub);font-size:14px}
+.voice-row .sm-btn{width:52px;height:52px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);
+  font-size:19px;cursor:pointer;flex-shrink:0}
+
+.avatar-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin:8px 0}
+.avatar-grid button{font-size:26px;padding:8px 0;border-radius:10px;border:1.5px solid var(--line);
+  background:var(--card);cursor:pointer}
+.avatar-grid button.on{border-color:var(--blue);background:var(--blue-l)}
+.empty{text-align:center;color:var(--sub);padding:48px 20px;font-size:15px;line-height:2}
+.empty .big{font-size:52px}
+.toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:rgba(15,23,42,.88);
+  color:#fff;padding:12px 22px;border-radius:99px;font-size:15px;z-index:99;opacity:0;transition:opacity .25s;
+  pointer-events:none;max-width:80vw}
+.toast.show{opacity:1}
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:200;display:none;
+  align-items:center;justify-content:center;padding:16px;cursor:zoom-out;flex-direction:column;gap:12px}
+#lightbox img{max-width:100%;max-height:82%;border-radius:8px;object-fit:contain}
+#lightbox .tip{color:rgba(255,255,255,.85);font-size:15px}
+
+#tabbar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.94);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);padding-bottom:var(--safe-b);z-index:50;display:flex}
+#tabbar button{flex:1;border:none;background:none;font-family:inherit;font-size:13px;color:var(--sub);
+  padding:9px 0 7px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+#tabbar button .ico{font-size:24px;line-height:1}
+#tabbar button.on{color:var(--blue);font-weight:700}
+body.eyecare #tabbar{background:rgba(253,248,236,.95)}
+@media (min-width:700px){#app{padding-top:28px}.play-word-big{font-size:68px}.review-word{font-size:60px}}
+
+/* ===== 海洋主题附加样式 ===== */
+*,*::before,*::after{box-sizing:border-box}
+#app{max-width:720px;overflow-x:hidden}
+body{overflow-x:hidden}
+img,svg{max-width:100%}
+.ocean-hero-face,.ocean-mod-face,.ocean-tip-face,.ocean-lib-face{min-width:0}
+.ocean-btn-row .btn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabbar button{min-width:0}
+.tabbar button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.ocean-lib .t,.ocean-lib .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ocean-profile .pn,.ocean-profile .ps{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ocean-mod-card h3,.ocean-mod-card p{overflow-wrap:anywhere}
+body{background:linear-gradient(180deg,#CDEBFA 0%,var(--bg) 38%)}
+body.eyecare{background:linear-gradient(180deg,#F3EEE2 0%,var(--bg) 38%)}
+#app{position:relative}
+.ocean-hero{
+  position:relative;overflow:hidden;border-radius:20px;padding:16px 16px 14px;
+  background:#FFD93B;border:1px solid #EF9F27;margin:6px 0 16px;
+}
+.ocean-hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 82% 18%,rgba(255,255,255,.55) 0 16px,transparent 17px)}
+.ocean-hero-top{display:flex;align-items:flex-start;gap:11px;position:relative;z-index:2}
+.ocean-hero-face{width:66px;flex-shrink:0;filter:drop-shadow(0 2px 0 rgba(0,0,0,.08))}
+.ocean-hero-face svg{display:block;width:100%;height:auto}
+.ocean-hero-right{flex:1;min-width:0}
+.ocean-kicker{font-size:11px;color:#7A5B00;font-weight:500;margin:0}
+.ocean-title{font-size:20px;font-weight:700;color:#3D2E00;margin:2px 0 0;line-height:1.2}
+.ocean-bubble{position:relative;background:#fff;border-radius:14px;padding:9px 11px;margin-bottom:8px}
+.ocean-bubble::before{content:"";position:absolute;left:-5px;bottom:9px;width:10px;height:10px;background:#fff;transform:rotate(45deg)}
+.ocean-bubble p{margin:0;font-size:12.5px;color:#3D2E00;line-height:1.5}
+.ocean-profile{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #EF9F27;
+  border-radius:14px;padding:8px 10px;position:relative;z-index:2}
+.ocean-profile .av{width:32px;height:32px;border-radius:50%;background:#FF9FC4;color:#4B1528;
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.ocean-profile .pn{font-size:13px;font-weight:600;color:#3D2E00}
+.ocean-profile .ps{font-size:11px;color:#7A5B00}
+.ocean-profile .sw{background:#FFD93B;border-radius:8px;padding:4px 9px;font-size:11px;color:#3D2E00;flex-shrink:0}
+.ocean-tip{display:flex;align-items:center;gap:11px;min-width:0;background:#fff;border:1px solid var(--color-border-tertiary,rgba(0,0,0,.1));
+  border-radius:16px;padding:12px;margin-bottom:14px}
+.ocean-tip-face{width:52px;flex-shrink:0}
+.ocean-tip-face svg{display:block;width:100%;height:auto}
+.ocean-tip-txt{font-size:12px;color:var(--sub);line-height:1.5;min-width:0;overflow-wrap:anywhere}
+.ocean-tip-txt b{color:var(--ink);font-weight:600}
+.ocean-mod{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:14px}
+@media (max-width:400px){.ocean-mod{grid-template-columns:1fr}}
+.ocean-mod-card{border-radius:18px;padding:12px;border:1px solid;position:relative;overflow:hidden;min-width:0}
+.ocean-mod-card.y{background:#FFD93B;border-color:#EF9F27}
+.ocean-mod-card.b{background:#3BA7E6;border-color:#185FA5}
+.ocean-mod-face{width:46px;margin-bottom:8px}
+.ocean-mod-face svg{display:block;width:100%;height:auto}
+.ocean-mod-card h3{margin:0;font-size:15px;font-weight:700;min-width:0;overflow-wrap:anywhere}
+.ocean-mod-card.y h3{color:#3D2E00}
+.ocean-mod-card.b h3{color:#fff}
+.ocean-mod-card p{margin:2px 0 9px;font-size:11.5px;line-height:1.45;min-width:0;overflow-wrap:anywhere}
+.ocean-mod-card.y p{color:#7A5B00}
+.ocean-mod-card.b p{color:#D6F0FB}
+.ocean-mod-btn{background:#fff;border-radius:9px;padding:7px 0;text-align:center;font-size:12px;font-weight:600}
+.ocean-mod-card.y .ocean-mod-btn{color:#3D2E00}
+.ocean-mod-card.b .ocean-mod-btn{color:#185FA5}
+.ocean-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+@media (max-width:340px){.ocean-stats{grid-template-columns:1fr 1fr}}
+.ocean-stat{background:#fff;min-width:0;border:1px solid var(--color-border-tertiary,rgba(0,0,0,.1));border-radius:13px;padding:9px 10px}
+.ocean-stat .l{font-size:11px;color:var(--sub);margin:0}
+.ocean-stat .v{font-size:18px;font-weight:700;color:var(--ink);margin:2px 0 0;white-space:nowrap}
+.ocean-stat{min-width:0}
+.ocean-stat .v span{font-size:11px;color:var(--sub);font-weight:400}
+.ocean-lib{display:flex;align-items:center;gap:10px;min-width:0;background:#fff;border:1px solid var(--color-border-tertiary,rgba(0,0,0,.1));
+  border-radius:14px;padding:10px 12px;margin-bottom:16px}
+.ocean-lib-face{width:34px;flex-shrink:0}
+.ocean-lib-face svg{display:block;width:100%;height:auto}
+.ocean-lib .t{font-size:12.5px;color:var(--ink);font-weight:600}
+.ocean-lib .s{font-size:11px;color:var(--sub)}
+.ocean-lib .go{margin-left:auto;font-size:11px;color:var(--sub)}
+/* 顶栏 logo 换成角色 */
+.top h1 .logo{background:none!important;width:34px!important;height:34px!important;border-radius:10px!important;
+  overflow:hidden;display:block!important;font-size:0!important;flex-shrink:0!important;min-width:34px!important}
+.top h1{min-width:0;overflow:hidden}
+.top h1 .logo svg{display:block;width:100%;height:100%}
+.top h1 .logo svg{display:block;width:100%;height:100%}
+.ocean-btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.ocean-btn-row .btn{flex:1;min-width:110px}
+@media (min-width:700px){.ocean-mod{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<!-- ============ 词库 ============ -->
+<section class="view" id="v-home">
+  <div class="ocean-hero">
+    <div id="ocean-bubbles"></div>
+    <div class="ocean-hero-top">
+      <div class="ocean-hero-face" id="ocean-hero-face"></div>
+      <div class="ocean-hero-right">
+        <div class="ocean-bubble"><p id="ocean-greeting">今天想练哪一样呀？</p></div>
+        <p class="ocean-kicker">海洋 · 学习小站</p>
+        <h1 class="ocean-title">海洋学习屋</h1>
+      </div>
+    </div>
+    <div class="ocean-profile" style="margin-top:11px">
+      <div class="av" id="home-avatar">孩</div>
+      <div style="flex:1;min-width:0">
+        <div class="pn" id="home-pname">孩子</div>
+        <div class="ps" id="home-psub">今天还没开始练习</div>
+      </div>
+      <button class="sw" onclick="go('profile')">换个孩子</button>
+    </div>
+  </div>
+
+  <div class="ocean-mod">
+    <div class="ocean-mod-card y">
+      <div class="ocean-mod-face" id="mod-face-fang"></div>
+      <h3>听写默写</h3>
+      <p>我报词，你来写</p>
+      <div class="ocean-mod-btn" onclick="openRecPage()">开始听写</div>
+    </div>
+    <div class="ocean-mod-card b">
+      <div class="ocean-mod-face" id="mod-face-mo"></div>
+      <h3>作文小导师</h3>
+      <p>20 问帮你想</p>
+      <div class="ocean-mod-btn" onclick="location.href='../writing/index.html'">开始辅导</div>
+    </div>
+  </div>
+
+  <div class="ocean-stats">
+    <div class="ocean-stat"><p class="l">今日默写</p><p class="v" id="st-today">0 <span>词</span></p></div>
+    <div class="ocean-stat"><p class="l">待消灭错词</p><p class="v" id="st-wrong">0 <span>个</span></p></div>
+    <div class="ocean-stat"><p class="l">词表数量</p><p class="v" id="st-lists">0 <span>份</span></p></div>
+  </div>
+
+  <div class="ocean-tip">
+    <div class="ocean-tip-face" id="tip-face-xing"></div>
+    <div class="ocean-tip-txt" id="ocean-tip-txt">有错词还没消灭哦，消灭完记得给自己一个奖励。</div>
+  </div>
+
+  <div class="ocean-lib" onclick="go('builtin')" style="cursor:pointer">
+    <div class="ocean-lib-face" id="lib-face-house"></div>
+    <div><div class="t">海屋小屋 · 教材词库</div><div class="s">语文 12 册 · 英语 10 册</div></div>
+    <div class="go">进入</div>
+  </div>
+
+  <div class="ocean-btn-row">
+    <button class="btn ghost" onclick="go('ocr')">拍照导入</button>
+    <button class="btn ghost" onclick="openEditor()">新建词表</button>
+    <button class="btn ghost" onclick="go('groups')">分组</button>
+    <button class="btn ghost" onclick="go('builtin')">教材词库</button>
+  </div>
+
+  <div class="chips" id="home-chips"></div>
+  <div id="home-lists"></div>
+</section>
+
+<!-- ============ 语音录词 ============ -->
+<section class="view" id="v-rec">
+  <div class="top">
+    <h1>语音录词</h1>
+    <button class="btn ghost" onclick="exitRec()">返回</button>
+  </div>
+  <div class="card">
+    <div class="mic-wrap">
+      <div class="rec-count">已经录了 <b id="rec-n">0</b> 个词</div>
+      <button class="mic-btn" id="rec-mic" onclick="micTap()">
+        <span class="ico">🎤</span>
+        <span class="txt" id="rec-txt">点我，念一个词</span>
+      </button>
+      <div class="mic-hint" id="rec-hint">念完自己会停。每念一个词就是一条，念完再念下一个。</div>
+      <div class="rec-timer" id="rec-timer" style="display:none">0.0"</div>
+    </div>
+    <div id="rec-preview" style="display:none;margin-top:18px">
+      <div class="mic-hint" style="margin-top:0">听一听，是你刚念的吗？</div>
+      <button class="btn primary big block" style="margin-top:10px" onclick="playPreview()">▶ 再听一遍</button>
+      <div class="big2">
+        <button class="btn green big" onclick="keepRec()">✓ 就是它</button>
+        <button class="btn ghost big" onclick="redoRec()">↻ 重说</button>
+      </div>
+    </div>
+    <div class="rec-err" id="rec-err"></div>
+  </div>
+  <div class="card">
+    <label class="f">已录的词语（<span id="rec-cnt">0</span> 个）</label>
+    <div id="rec-list"><div class="mini">还没有录音，点上面的麦克风开始吧。</div></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn green big" style="flex:1" id="rec-save-btn" onclick="openRecSave()">录完了，保存</button>
+      <button class="btn ghost" onclick="clearRec()">清空</button>
+    </div>
+  </div>
+  <div class="card" id="rec-save" style="display:none">
+    <label class="f">保存到</label>
+    <div class="seg" id="rec-mode">
+      <button data-v="new" class="on">新建词表</button>
+      <button data-v="append">加到已有词表</button>
+    </div>
+    <div id="rec-append-wrap" style="display:none">
+      <label class="f">选择词表</label>
+      <select id="rec-append-list"></select>
+    </div>
+    <div id="rec-new-wrap">
+      <label class="f">词表名称</label>
+      <input type="text" id="rec-name" placeholder="如：今日听写10个" maxlength="30">
+      <label class="f">科目</label>
+      <div class="seg" id="rec-subject">
+        <button data-v="chinese" class="on">语文</button>
+        <button data-v="english">英语</button>
+      </div>
+      <label class="f">分组</label>
+      <select id="rec-group"></select>
+    </div>
+    <button class="btn green big block" style="margin-top:18px" onclick="saveRecList()">保存词表</button>
+    <div class="mini" style="margin-top:10px">录音只存在这台设备上，不上传。卸载或清理浏览器数据会丢失录音。</div>
+  </div>
+</section>
+
+<!-- ============ 分组 ============ -->
+<section class="view" id="v-groups">
+  <div class="top"><h1>分组管理</h1><button class="btn ghost" onclick="go('home')">返回</button></div>
+  <div class="card">
+    <label class="f">新建分组</label>
+    <div class="row"><input type="text" id="grp-name" placeholder="如：二年级 / 英语提高班" maxlength="16">
+      <button class="btn primary" onclick="addGroup()">添加</button></div>
+  </div>
+  <div id="groups-body"></div>
+</section>
+
+<!-- ============ 教材词库 ============ -->
+<section class="view" id="v-builtin">
+  <div class="top"><h1>教材词库</h1><button class="btn ghost" onclick="go('home')">返回</button></div>
+  <div style="margin-bottom:12px;font-size:13px;color:var(--sub);line-height:1.8">
+    按教材常见生字词整理（语文：统编版；英语：牛津上海版）。如与课本单元有出入，添加后可自行编辑。</div>
+  <div class="seg" id="bl-subject" style="margin-bottom:16px">
+    <button data-v="chinese" class="on">语文</button>
+    <button data-v="english">英语</button>
+  </div>
+  <div class="grid2" id="builtin-grid"></div>
+</section>
+
+<!-- ============ 编辑词表 ============ -->
+<section class="view" id="v-editor">
+  <div class="top"><h1 id="editor-title">新建词表</h1><button class="btn ghost" onclick="go('home')">返回</button></div>
+  <div class="card">
+    <label class="f">词表名称</label>
+    <input type="text" id="ed-name" placeholder="如：语文第三单元" maxlength="30">
+    <label class="f">科目</label>
+    <div class="seg" id="ed-subject">
+      <button data-v="chinese" class="on">语文</button>
+      <button data-v="english">英语</button>
+    </div>
+    <label class="f">分组</label>
+    <select id="ed-group"></select>
+    <label class="f">文字词语（每行一个）</label>
+    <textarea id="ed-words" placeholder="语文示例：&#10;夜空&#10;明月&#10;英语示例（词后可加释义）：&#10;apple 苹果&#10;beautiful 美丽的"></textarea>
+    <div id="ed-voice-wrap" style="display:none">
+      <label class="f">语音词语（小朋友自己录的，听写时直接播录音）</label>
+      <div id="ed-voice-list"></div>
+    </div>
+    <div class="row" style="margin-top:18px">
+      <button class="btn green big" style="flex:1" onclick="saveList()">保存词表</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 拍照导入 ============ -->
+<section class="view" id="v-ocr">
+  <div class="top"><h1>拍照导入词表</h1><button class="btn ghost" onclick="go('home')">返回</button></div>
+  <div class="card">
+    <div style="font-size:13px;color:var(--sub);line-height:1.8;margin-bottom:12px">
+      拍课本或练习册的词语页，自动识别成词表。识别在本机离线完成，首次使用需加载识别组件。识别结果可以改。</div>
+    <div class="ocr-drop" id="ocr-drop" onclick="pickPhoto('ocr')">
+      <div class="big">📷</div>
+      <div id="ocr-drop-text">点击拍照 / 从相册选择</div>
+    </div>
+    <div id="ocr-preview-wrap" style="display:none;margin-top:12px">
+      <img id="ocr-preview" style="width:100%;border-radius:10px" alt="预览">
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" style="flex:1" id="ocr-run" onclick="runOcr()">🔍 开始识别</button>
+        <button class="btn ghost" onclick="pickPhoto('ocr')">重选照片</button>
+      </div>
+      <div id="ocr-bar" style="display:none"><i></i></div>
+    </div>
+    <div id="ocr-result-wrap" style="display:none">
+      <label class="f">识别结果（可修改，每行一个词）</label>
+      <textarea id="ocr-result"></textarea>
+      <label class="f">科目</label>
+      <div class="seg" id="ocr-subject">
+        <button data-v="chinese" class="on">语文</button>
+        <button data-v="english">英语</button>
+      </div>
+      <label class="f">词表名称</label>
+      <input type="text" id="ocr-name" placeholder="如：语文第七单元" maxlength="30">
+      <label class="f">分组</label>
+      <select id="ocr-group"></select>
+      <button class="btn green big block" style="margin-top:18px" onclick="saveOcrList()">保存为词表</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 听写设置 ============ -->
+<section class="view" id="v-setup">
+  <div class="top">
+    <h1>开始听写</h1>
+    <button class="pchip" onclick="go('profile')"><span class="av" id="setup-avatar">🧒</span><span id="setup-pname">孩子</span></button>
+  </div>
+  <div class="card">
+    <label class="f">选择词表</label>
+    <select id="setup-list" onchange="renderScope()"></select>
+    <label class="f">练习范围</label>
+    <div class="seg" id="st-scope">
+      <button data-v="new">新词</button>
+      <button data-v="wrong">错词</button>
+      <button data-v="mix">混合</button>
+    </div>
+    <div class="mini" id="scope-info" style="margin-top:8px"></div>
+    <div id="mode-wrap">
+      <label class="f" id="mode-label">播报方式</label>
+      <div class="seg" id="st-mode"></div>
+    </div>
+    <details class="adv">
+      <summary>更多设置</summary>
+      <div class="switch-row">
+        <div><div class="t">随机顺序</div><div class="d">打乱词语顺序，避免记顺序</div></div>
+        <button class="toggle" id="st-shuffle"></button>
+      </div>
+      <label class="f">每个词播报几遍</label>
+      <div class="stepper"><button onclick="stepN('repeat',-1)">－</button><div class="val" id="st-repeat-v">2</div><button onclick="stepN('repeat',1)">＋</button></div>
+      <label class="f">每个词写多久（秒）</label>
+      <div class="stepper"><button onclick="stepN('sec',-5)">－</button><div class="val" id="st-sec-v">15</div><button onclick="stepN('sec',5)">＋</button></div>
+      <label class="f">语速（文字词条用）</label>
+      <div class="seg" id="st-rate">
+        <button data-v="0.7">慢</button><button data-v="0.9" class="on">正常</button><button data-v="1.1">快</button>
+      </div>
+    </details>
+    <button class="btn green big block" style="margin-top:18px" onclick="startPlay()">🔊 开始听写</button>
+    <div style="text-align:center;margin-top:10px;font-size:13px;color:var(--sub)" id="voice-warn"></div>
+  </div>
+</section>
+
+<!-- ============ 听写进行 ============ -->
+<section class="view" id="v-play">
+  <div class="play-head">
+    <div class="play-count" id="pl-count">第 1 / 10 个</div>
+    <div class="play-count" id="pl-listname"></div>
+  </div>
+  <div class="progress"><i id="pl-bar" style="width:0%"></i></div>
+  <div class="card" style="text-align:center">
+    <div class="hint-box" id="pl-hint" style="display:none"></div>
+    <div class="play-word-big" id="pl-word">请准备好纸笔</div>
+    <div class="count-ring" id="pl-ring" style="--p:1">
+      <div class="n" id="pl-timer">–</div><div class="u">秒后下一个</div>
+    </div>
+    <button class="btn primary listen-btn" onclick="replay()">🔊 再听一遍</button>
+    <div class="big2">
+      <button class="btn ghost" onclick="step(-1)">⏮ 上一个</button>
+      <button class="btn ghost" onclick="step(1)">下一个 ⏭</button>
+    </div>
+    <div class="big2">
+      <button class="btn warn" style="flex:1" id="pl-pause" onclick="togglePause()">⏸ 暂停</button>
+      <button class="btn red" style="flex:1" onclick="confirmStop()">结束听写</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 批改 ============ -->
+<section class="view" id="v-review">
+  <div class="top"><h1>批改</h1><div class="play-count" id="rv-count"></div></div>
+  <img id="rv-thumb" style="display:none" alt="听写照片" onclick="showLightbox(this.src)">
+  <div class="card" style="text-align:center">
+    <div style="color:var(--sub);font-size:15px">对照你写的，这个词是：</div>
+    <div class="review-word" id="rv-word"></div>
+    <div class="review-py" id="rv-py"></div>
+    <div class="review-hint" id="rv-hint"></div>
+    <button class="btn ghost block" style="margin-top:10px" id="rv-play" onclick="replayReviewWord()">🔊 再听一遍</button>
+    <div class="choice3">
+      <button class="btn green" onclick="mark(true)">✓<span class="sm">写对了</span></button>
+      <button class="btn red" onclick="mark(false)">✗<span class="sm">写错了</span></button>
+      <button class="btn ghost" onclick="mark('unsure')">🤔<span class="sm">拿不准</span></button>
+    </div>
+    <div class="big2">
+      <button class="btn ghost" onclick="pickPhoto('review')">📷 拍照对照</button>
+      <button class="btn ghost" onclick="toggleAllWords()">📋 全部词语</button>
+    </div>
+    <details class="ocr-note" id="rv-ocr-note" style="display:none">
+      <summary>🔍 照片上认出的字（仅供参考，不作判定）</summary>
+      <div class="txt" id="rv-ocr-text"></div>
+      <button class="btn ghost block" style="margin-top:10px" onclick="runOcrHint()">🔍 认一认照片上的字</button>
+    </details>
+    <ul class="allwords" id="rv-all" style="display:none"></ul>
+    <div class="photos" id="rv-photos"></div>
+  </div>
+</section>
+
+<!-- ============ 汇总 ============ -->
+<section class="view" id="v-summary">
+  <div class="top"><h1 id="sm-title">听写完成 🎉</h1></div>
+  <div class="card">
+    <div class="sum-grid">
+      <div class="cell"><div class="num" id="sm-total">0</div><div class="lab">总词数</div></div>
+      <div class="cell"><div class="num" style="color:var(--green)" id="sm-right">0</div><div class="lab">写对</div></div>
+      <div class="cell"><div class="num" style="color:var(--red)" id="sm-wrong">0</div><div class="lab">写错</div></div>
+      <div class="cell"><div class="num" style="color:#6d28d9" id="sm-unsure">0</div><div class="lab">拿不准</div></div>
+    </div>
+
+    <div id="sm-pending" style="display:none">
+      <div style="font-weight:700;font-size:17px;margin:4px 0 10px">🤔 这些还没定，再看一眼照片，自己决定是对还是错：</div>
+      <div id="sm-pending-list"></div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn primary" style="flex:1" onclick="viewLatestPhoto()">🔍 看照片对照</button>
+        <button class="btn ghost" style="flex:1" onclick="pickPhoto('review')">📷 拍 / 换照片</button>
+      </div>
+    </div>
+
+    <div id="sm-final">
+      <div style="margin:14px 0 6px;font-weight:700" id="sm-wrong-title">✗ 写错的词已记进错词本：</div>
+      <ul class="allwords" id="sm-list"></ul>
+      <div style="margin:14px 0 4px;font-weight:700">📷 这次听写的照片</div>
+      <div class="photos" id="sm-photos"></div>
+      <div class="row" style="margin-top:20px">
+        <button class="btn primary" style="flex:1;min-height:60px" id="sm-retry-wrong" onclick="retryWrong()">只听写错词</button>
+        <button class="btn ghost" style="flex:1;min-height:60px" onclick="go('history')">完成</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 记录 ============ -->
+<section class="view" id="v-history">
+  <div class="top"><h1>听写记录</h1><button class="pchip" onclick="go('profile')"><span class="av" id="his-avatar">🧒</span><span id="his-pname">孩子</span></button></div>
+  <div id="history-body"></div>
+</section>
+
+<section class="view" id="v-hdetail">
+  <div class="top"><h1>记录详情</h1><button class="btn ghost" onclick="go('history')">返回</button></div>
+  <div id="hdetail-body"></div>
+</section>
+
+<!-- ============ 我的 ============ -->
+<section class="view" id="v-profile">
+  <div class="top"><h1>我的</h1></div>
+  <div class="card">
+    <label class="f">孩子账号（切换后错词本与记录独立）</label>
+    <div id="profile-list"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" style="flex:1" onclick="addProfileUI()">＋ 添加孩子</button>
+    </div>
+    <div id="profile-add" style="display:none;margin-top:14px">
+      <label class="f">名字</label>
+      <input type="text" id="pf-name" placeholder="如：小雨" maxlength="10">
+      <label class="f">选一个头像</label>
+      <div class="avatar-grid" id="pf-avatars"></div>
+      <button class="btn green block" onclick="saveProfile()">保存</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="switch-row" style="padding-top:0">
+      <div><div class="t">👀 护眼模式</div><div class="d">暖色低刺激配色，适合长时间使用</div></div>
+      <button class="toggle" id="tg-eyecare"></button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <button class="btn ghost" style="flex:1" onclick="backup()">⤓ 备份数据</button>
+      <button class="btn ghost" style="flex:1" onclick="document.getElementById('file-in').click()">⤒ 导入备份</button>
+    </div>
+    <div class="mini" style="margin-top:10px">备份包含账号、词表、错词本与听写记录。<b>录音和照片不包含在内</b>。数据只保存在本设备。</div>
+  </div>
+  <div class="card">
+    <div class="mini" style="line-height:2">
+      家默小助手 v3 · 无广告 · 完全离线可用<br>
+      语音词条由小朋友自己录，听写时随机顺序直接播录音，不做文字识别。<br>
+      听写记录保留最近 50 次，可随时拍照对照批改、或随机次序重新听写。</div>
+  </div>
+</section>
+
+<nav id="tabbar">
+  <button data-v="home" class="on"><span class="ico">📚</span>词库</button>
+  <button data-v="setup"><span class="ico">🔊</span>听写</button>
+  <button data-v="history"><span class="ico">🗓</span>记录</button>
+  <button data-v="profile"><span class="ico">👤</span>我的</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+<div id="lightbox" onclick="this.style.display='none'"><img id="lightbox-img" alt=""><div class="tip">点任意位置关闭</div></div>
+<input type="file" id="photo-in" accept="image/*" style="display:none">
+<input type="file" id="file-in" accept=".json" style="display:none">
+
+<script src="app.js"></script>
+
+<script>
+/* ===== 海洋主题渲染 ===== */
+(function(){
+  function put(id, svg){ var el=document.getElementById(id); if(el) el.innerHTML=svg; }
+  function paint(){
+    put('ocean-hero-face', CHARS.fang(66));
+    put('mod-face-fang', CHARS.fang(46));
+    put('mod-face-mo', CHARS.mo(46));
+    put('tip-face-xing', CHARS.xing(52));
+    put('lib-face-house', CHARS.house(34));
+    var bub=document.getElementById('ocean-bubbles');
+    if(bub){ bub.style.position='absolute'; bub.style.inset='0'; bub.innerHTML=bubbles(5); }
+    var logo=document.querySelector('.top h1 .logo');
+    if(logo && !logo.innerHTML.trim()) logo.innerHTML=CHARS.fang(34);
+    stats();
+  }
+  function stats(){
+    try{
+      var d = window.db || {};
+      var lists = d.lists || [];
+      var st=document.getElementById('st-lists');
+      if(st) st.innerHTML = lists.length + ' <span>份</span>';
+
+      /* 错词总数：db.wrong = { pid: { listId: {word: ...} } } */
+      var wrong=0;
+      try{
+        var pid = d.currentPid;
+        var w = (d.wrong && d.wrong[pid]) ? d.wrong[pid] : {};
+        for(var lid in w){ var lw = w[lid]||{}; for(var k in lw){ wrong++; } }
+      }catch(e){}
+      var sw=document.getElementById('st-wrong');
+      if(sw) sw.innerHTML = wrong + ' <span>个</span>';
+
+      /* 错词提示文案跟着数据走 */
+      var tip=document.getElementById('ocean-tip-txt');
+      if(tip){
+        tip.innerHTML = wrong > 0
+          ? ('有 <b>'+wrong+'</b> 个错词还没消灭哦，消灭完记得给自己一个奖励。')
+          : '错词都消灭完了，真棒！要不要再来一组？';
+      }
+
+      /* 今日默写数：history 里今天记录 */
+      var today=0;
+      try{
+        var h = d.history || [];
+        var now = new Date();
+        for(var i=0;i<h.length;i++){
+          var ts = h[i] && (h[i].ts || h[i].time || h[i].at);
+          if(!ts) continue;
+          var dt = new Date(ts);
+          if(dt.getFullYear()===now.getFullYear() && dt.getMonth()===now.getMonth() && dt.getDate()===now.getDate()){
+            var n = h[i].total || h[i].n || h[i].count || 0;
+            today += (typeof n==='number') ? n : 0;
+          }
+        }
+      }catch(e){}
+      var sd=document.getElementById('st-today');
+      if(sd) sd.innerHTML = today + ' <span>词</span>';
+
+      /* 当前孩子 */
+      var av=document.getElementById('home-avatar');
+      var pn=document.getElementById('home-pname');
+      var ps=document.getElementById('home-psub');
+      try{
+        var p = (d.profiles||[]).find(function(x){return x && x.id===d.currentPid;});
+        if(p && p.name){
+          if(pn) pn.textContent=p.name;
+          if(av) av.textContent=p.name.slice(0,1);
+          if(ps) ps.textContent = (p.grade ? p.grade+' · ' : '') + (today>0 ? ('今天已默 '+today+' 词') : '今天还没开始练习');
+        }
+      }catch(e){}
+    }catch(e){}
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',paint);
+  else paint();
+  var _go = window.go;
+  window.go = function(v){ _go && _go(v); if(v==='home') setTimeout(paint,30); };
+  /* 数据变化后刷新统计 */
+  var _save = window.save;
+  if(typeof _save === 'function'){
+    window.save = function(){ var r=_save.apply(null,arguments); setTimeout(stats,20); return r; };
+  }
+  setInterval(stats, 4000);
+  setTimeout(paint, 300);
+  setTimeout(paint, 1200);
+})();
+</script>
+</body>
+</html>

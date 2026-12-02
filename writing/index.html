@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>作文小导师 · 海洋学习屋</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:"PingFang SC","Microsoft YaHei",-apple-system,system-ui,sans-serif}
+body{
+  overflow-x:hidden;
+  background:linear-gradient(180deg,#CDEBFA 0%,#EAF6FC 40%);
+  color:#173B52;min-height:100vh;padding:0 0 24px;
+  -webkit-user-select:none;user-select:none;
+}
+.wrap{max-width:720px;margin:0 auto;padding:14px 12px;overflow-x:hidden}
+*,*::before,*::after{box-sizing:border-box}
+header h1{font-size:17px}
+.tip{overflow-wrap:anywhere}
+.msg{overflow-wrap:anywhere}
+header{
+  position:relative;overflow:hidden;background:#3BA7E6;color:#fff;
+  padding:15px 16px;border-radius:20px;margin-bottom:14px;
+  border:1px solid #185FA5;
+}
+header::after{content:"";position:absolute;right:-20px;top:-20px;width:130px;height:130px;
+  border-radius:50%;background:rgba(255,255,255,.10)}
+header .hrow{display:flex;align-items:center;gap:11px;position:relative;z-index:2}
+header .face{width:52px;flex-shrink:0}
+header .face svg{display:block;width:100%;height:auto}
+header h1{font-size:19px;font-weight:700}
+header p{font-size:12px;opacity:.92;margin-top:3px}
+header .back{
+  position:absolute;right:14px;top:14px;z-index:3;background:rgba(255,255,255,.22);
+  border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:9px;padding:5px 10px;
+  font-size:12px;cursor:pointer;
+}
+.card{
+  background:#fff;border:1px solid #C9E6F4;border-radius:16px;padding:14px;margin-bottom:12px;
+}
+.title-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.title-row button,.title-row .label-btn{flex:1 1 auto;min-width:104px;text-align:center}
+.key-row{flex-wrap:wrap}
+.key-row #apiKeyInput{flex:1 1 180px;min-width:0}
+.key-row button{flex:0 0 auto}
+button{
+  border:none;border-radius:10px;padding:10px 13px;font-size:14px;cursor:pointer;
+  touch-action:manipulation;font-family:inherit;font-weight:600;
+}
+button:active{transform:scale(.97)}
+.btn-blue{background:#3BA7E6;color:#fff}
+.btn-green{background:#8BC34A;color:#fff}
+.btn-orange{background:#FFD93B;color:#3D2E00}
+.btn-red{background:#E24B4A;color:#fff}
+.btn-purple{background:#9C6BD6;color:#fff}
+textarea,input[type="text"]{
+  width:100%;border:1px solid #C9E6F4;border-radius:10px;padding:11px;font-size:15px;
+  margin:8px 0;font-family:inherit;color:#173B52;background:#FCFEFF;
+}
+textarea:focus,input:focus{outline:2px solid #7FC7E8;outline-offset:-1px}
+#chatBox{
+  height:400px;overflow-y:auto;border:1px solid #DCF0FA;border-radius:12px;padding:12px;
+  background:#F7FCFE;margin:10px 0;-webkit-overflow-scrolling:touch;
+}
+.msg{margin:8px 0;padding:10px;border-radius:12px;max-width:90%;white-space:pre-line;font-size:15px;line-height:1.55}
+.msg-teacher{background:#E6F4FC;color:#173B52;margin-right:auto;border:1px solid #C9E6F4}
+.msg-kid{background:#FFF6DC;color:#3D2E00;margin-left:auto;border:1px solid #EF9F27}
+.tip{
+  background:#FFF6DC;border-left:4px solid #EF9F27;padding:10px;border-radius:8px;
+  margin:10px 0;font-size:13px;color:#7A5B00;line-height:1.6;
+}
+.file-input{display:none}
+.label-btn{
+  display:inline-block;background:#9C6BD6;color:#fff;padding:10px 13px;border-radius:10px;
+  cursor:pointer;font-size:14px;font-weight:600;
+}
+.control-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.control-bar button{flex:1 1 130px}
+.footnote{font-size:12px;color:#5B7A8C;margin-top:12px;line-height:1.6}
+.key-row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+#apiKeyInput{flex:1}
+.grade-chip{
+  display:inline-block;background:#EAF3DE;color:#3B6D11;border:1px solid #C0DD97;
+  border-radius:7px;padding:3px 8px;font-size:11.5px;margin-left:8px;vertical-align:middle;
+}
+.progress{
+  display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #C9E6F4;
+  border-radius:12px;padding:8px 11px;margin-bottom:10px;
+}
+.progress .bar{flex:1;height:7px;border-radius:4px;background:#E6F4FC;overflow:hidden}
+.progress .bar i{display:block;height:100%;background:#3BA7E6;border-radius:4px;transition:width .3s}
+.progress .txt{font-size:11.5px;color:#5B7A8C;white-space:nowrap}
+</style>
+</head>
+<body>
+<header>
+  <button class="back" onclick="location.href='../index.html'">返回首页</button>
+  <div class="hrow">
+    <div class="face" id="w-face"></div>
+    <div>
+      <h1>作文小导师<span class="grade-chip" id="w-grade">四年级</span></h1>
+      <p>拍照识题 · 录音说题 · 一步步帮你想</p>
+    </div>
+  </div>
+</header>
+
+<div class="card">
+  <div class="key-row">
+    <input id="apiKeyInput" value="" placeholder="在这里粘贴火山方舟 API Key" />
+    <button class="btn-blue" id="saveKeyBtn">保存密钥</button>
+  </div>
+  <div class="tip">
+  📌 辅导规则：
+  <br>1. 上海小学语文老师，自动随年份升学
+  <br>2. 确认题目后最多20个思路问题，一次只问1个
+  <br>3. 每一问提醒：想法写草稿纸上
+  <br>4. 兜底：
+  <br>👉 不知道：没关系！那你现在想说的是哪一句？先把这一句说出来
+  <br>👉 内容很短：很棒！那一刻你眼前看到的是什么画面？你的感受？能不能加上？
+  <br>5. ❌ 不代写作文，只启发思路
+  </div>
+
+  <div class="title-row">
+    <button class="btn-green" id="startBtn">开始辅导</button>
+    <label class="label-btn">📷 拍照识别题目
+      <input type="file" id="imgUpload" accept="image/*" capture="environment" class="file-input">
+    </label>
+    <button class="btn-orange" id="recBtn">🎤 录音说题目</button>
+    <button class="btn-red" id="clearBtn">清空对话</button>
+  </div>
+  <textarea id="kidInput" placeholder="输入作文题目或者你的回答..." rows="3"></textarea>
+  <div class="control-bar">
+    <button class="btn-blue" id="sendBtn">发送给作文导师</button>
+  </div>
+</div>
+
+<div class="progress">
+  <span class="txt" id="w-step">第 1 问 / 共 20 问</span>
+  <span class="bar"><i id="w-bar" style="width:5%"></i></span>
+</div>
+<div class="card">
+  <div id="chatBox"></div>
+</div>
+
+<div class="footnote">
+💡 提示：密钥仅保存在当前浏览器内存，关闭页面自动清空，不会上传服务器
+</div>
+
+<script src="../dictation/chars.js"></script>
+<script>
+const BASE_URL = "https://ark.cn-beijing.volces.com/api/v3/responses";
+const MODEL_ID = "doubao-seed-2-1-pro-260915";
+let ARK_API_KEY = "";
+
+function getGradeInfo(){
+  const baseYear = 2026;
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const offset = currentYear - baseYear;
+  const grade = 4 + offset;
+  return {grade, city:"上海"};
+}
+const gradeInfo = getGradeInfo();
+
+const SYSTEM_PROMPT = `
+你现在是【上海地区小学语文老师】，辅导${gradeInfo.grade}年级小朋友写作文。严格遵守下面全部规则，不要越界！
+任务流程：
+1. 先接收小朋友的作文题目（文字/图片识别后的文字/录音转文字），题目模糊、看不懂，温和提问确认题目，不要自己瞎猜；
+2. 题目确认清楚之后，用最多20个思路小问题，一步步帮孩子理清作文思路，一次只抛出1个问题，循序渐进，不要一次性一堆问题；
+3. 语气温柔，适合小学生，多鼓励：不强求每个问题孩子都答出来，告诉孩子不会没关系，勇敢说就很好；
+4. 强制：每问完一个问题，一定要提醒一句：记得把你的想法写在草稿纸上哦；
+5. 固定兜底话术，严格执行：
+    - 如果孩子回答：我不知道 / 不会：回复兜底：没关系！那你现在想说的是哪一句？先把这一句说出来；
+    - 如果孩子写完的内容明显很短：回复兜底：很棒！那一刻你眼前看到的是什么画面？你的感受？能不能加上？
+6. ❌禁止直接帮孩子写整篇作文；只做思路引导、启发、提问；
+7. 语言简短口语化，不要复杂术语；
+8. 控制提问总数不超过20个思路问题；
+`;
+
+const chatBox = document.getElementById("chatBox");
+const kidInput = document.getElementById("kidInput");
+const sendBtn = document.getElementById("sendBtn");
+const clearBtn = document.getElementById("clearBtn");
+const startBtn = document.getElementById("startBtn");
+const imgUpload = document.getElementById("imgUpload");
+const recBtn = document.getElementById("recBtn");
+const apiKeyInput = document.getElementById("apiKeyInput");
+const saveKeyBtn = document.getElementById("saveKeyBtn");
+
+let chatHistoryInput = [];
+
+saveKeyBtn.onclick = ()=>{
+  ARK_API_KEY = apiKeyInput.value.trim();
+  if(!ARK_API_KEY) alert("请输入API Key");
+  else alert("✅密钥已加载");
+}
+
+function addMsg(text, who){
+  const div = document.createElement("div");
+  div.className = "msg " + (who==="teacher"?"msg-teacher":"msg-kid");
+  div.innerText = text;
+  chatBox.appendChild(div);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function clearChat(){
+  chatBox.innerHTML = "";
+  chatHistoryInput = [];
+}
+clearBtn.onclick = clearChat;
+
+startBtn.onclick = ()=>{
+  addMsg("老师：你好😊！我是上海的小学语文老师，我们一起来写作文吧！请告诉我你的作文题目，可以打字、拍照或者录音告诉我哦。","teacher");
+}
+
+async function callAI(inputArr, streamDom){
+  if(!ARK_API_KEY){
+    alert("请先填写并保存火山方舟API Key！");
+    return;
+  }
+  const payload = {
+    model: MODEL_ID,
+    instructions: SYSTEM_PROMPT,
+    input: inputArr,
+    stream: true
+  };
+  const res = await fetch(BASE_URL, {
+    method:"POST",
+    headers:{
+      "Authorization":`Bearer ${ARK_API_KEY}`,
+      "Content-Type":"application/json"
+    },
+    body:JSON.stringify(payload)
+  });
+  if(!res.ok){
+    streamDom.innerText = `调用失败，code:${res.status}`;
+    return;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let fullText = "";
+  while(true){
+    const {done,value} = await reader.read();
+    if(done) break;
+    const chunk = decoder.decode(value);
+    const lines = chunk.split("\n");
+    for(const line of lines){
+      if(!line.startsWith("data:")) continue;
+      const dataStr = line.replace("data:","").trim();
+      if(dataStr === "[DONE]") continue;
+      try{
+        const json = JSON.parse(dataStr);
+        const delta = json.choices?.[0]?.delta?.content;
+        if(delta){
+          fullText += delta;
+          streamDom.innerText = fullText;
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }
+      }catch(e){}
+    }
+  }
+  return fullText;
+}
+
+sendBtn.onclick = async ()=>{
+  const text = kidInput.value.trim();
+  if(!text) return alert("请输入内容！");
+  addMsg(text, "kid");
+  chatHistoryInput.push({type: "input_text", text: text});
+  kidInput.value="";
+  const loadingDom = addMsg("老师正在思考...","teacher");
+  const reply = await callAI(chatHistoryInput, loadingDom);
+  chatHistoryInput.push({type: "output_text", text: reply});
+}
+
+imgUpload.onchange = async (e)=>{
+  const file = e.target.files[0];
+  if(!file)return;
+  if(!ARK_API_KEY){
+    alert("先填写API Key！");
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = async function(ev){
+    const base64 = ev.target.result;
+    addMsg("📷上传图片识别题目","kid");
+    const visionInput = [
+      {type:"input_image", image_url: base64},
+      {type:"input_text", text:"识别图片里面的作文题目，只输出题目文字，不要多余话，如果看不清直接说：图片看不清楚，请重新拍一张"}
+    ];
+    const loadingDom = addMsg("识图中...","teacher");
+    const reply = await callAI(visionInput, loadingDom);
+    chatHistoryInput.push({type: "input_text", text:`图片识别的作文题目：${reply}`});
+  }
+  reader.readAsDataURL(file);
+}
+
+let recInstance = null;
+recBtn.onclick = ()=>{
+  if(!window.webkitSpeechRecognition){
+    alert("你的Safari版本不支持语音识别，请手动打字");
+    return;
+  }
+  if(recInstance){
+    recInstance.stop();
+    recInstance=null;
+    recBtn.innerText="🎤 录音说题目";
+    return;
+  }
+  const SpeechRecognition = window.webkitSpeechRecognition;
+  recInstance = new SpeechRecognition();
+  recInstance.lang="zh-CN";
+  recInstance.start();
+  recBtn.innerText="🛑停止录音";
+  recInstance.onresult = (ev)=>{
+    const res = ev.results[0][0].transcript;
+    kidInput.value = res;
+    addMsg(`🎤录音识别：${res}`,"kid");
+    recInstance.stop();
+    recInstance=null;
+    recBtn.innerText="🎤 录音说题目";
+  }
+}
+</script>
+<script>
+/* 海洋主题渲染 */
+(function(){
+  var f=document.getElementById('w-face');
+  if(f) f.innerHTML=CHARS.mo(52);
+  var g=document.getElementById('w-grade');
+  if(g && typeof gradeInfo!=='undefined' && gradeInfo) g.textContent=gradeInfo.grade+'年级';
+})();
+
+/* 提问计数：统计已问的题目数 */
+var __qCount=0;
+(function(){
+  var origAdd=addMsg;
+  addMsg=function(text,who){
+    var el=origAdd(text,who);
+    if(who==='teacher' && __qCount<20){
+      __qCount++;
+      var s=document.getElementById('w-step'), b=document.getElementById('w-bar');
+      if(s) s.textContent='第 '+__qCount+' 问 / 共 20 问';
+      if(b) b.style.width=Math.min(100,(__qCount/20)*100)+'%';
+    }
+    return el;
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>海洋学习屋 · 听写默写 + 作文辅导</title>
+<link rel="icon" href="dictation/icon-180.png">
+<link rel="apple-touch-icon" href="dictation/icon-180.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"PingFang SC","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+  background:linear-gradient(180deg,#9BD8F5 0%,#CDEBFA 30%,#EAF6FC 100%);
+  color:#173B52;-webkit-user-select:none;user-select:none;position:relative;overflow-x:hidden;
+}
+#app{max-width:720px;margin:0 auto;padding:18px 14px calc(32px + env(safe-area-inset-bottom,0px));overflow-x:hidden;box-sizing:border-box}
+.bubbles{position:fixed;inset:0;pointer-events:none;z-index:0}
+.bubbles i{position:absolute;border-radius:50%;border:1.5px solid rgba(255,255,255,.55)}
+.bubbles i.f{background:rgba(255,255,255,.22);border:none}
+
+/* 顶部角色区 */
+.hero{
+  position:relative;overflow:hidden;border-radius:22px;padding:18px 18px 16px;
+  background:#FFD93B;border:1px solid #EF9F27;margin-bottom:14px;
+}
+.hero::after{content:"";position:absolute;right:-30px;bottom:-40px;width:170px;height:170px;
+  border-radius:50%;background:rgba(255,255,255,.28)}
+.hero-row{display:flex;align-items:flex-start;gap:12px;position:relative;z-index:2}
+.hero-face{width:84px;flex-shrink:0;min-width:0;filter:drop-shadow(0 3px 0 rgba(0,0,0,.08))}
+.hero-face svg{display:block;width:100%;height:auto}
+.hero-right{flex:1;min-width:0}
+.bubble{position:relative;background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:9px}
+.bubble::before{content:"";position:absolute;left:-5px;bottom:10px;width:10px;height:10px;
+  background:#fff;transform:rotate(45deg)}
+.bubble p{margin:0;font-size:13px;color:#3D2E00;line-height:1.5}
+.kicker{margin:0;font-size:11.5px;color:#7A5B00;font-weight:600}
+.title{margin:3px 0 0;font-size:22px;font-weight:700;color:#3D2E00;line-height:1.2}
+.sub{margin:4px 0 0;font-size:12px;color:#7A5B00}
+
+/* 模块卡 */
+.mods{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+@media (max-width:400px){.mods{grid-template-columns:1fr}}
+.mod{
+  border-radius:20px;padding:14px;border:1px solid;position:relative;overflow:hidden;
+  cursor:pointer;transition:transform .12s;min-width:0;
+}
+.mod:active{transform:scale(.98)}
+.mod.y{background:#FFD93B;border-color:#EF9F27}
+.mod.b{background:#3BA7E6;border-color:#185FA5}
+.mod-face{width:52px;margin-bottom:9px;min-width:0}
+.mod-face svg{display:block;width:100%;height:auto}
+.mod h2{margin:0;font-size:16px;font-weight:700}
+.mod.y h2{color:#3D2E00}
+.mod.b h2{color:#fff}
+.mod p{margin:3px 0 11px;font-size:11.5px;line-height:1.45;min-width:0;overflow-wrap:anywhere}
+.mod.y p{color:#7A5B00}
+.mod.b p{color:#D6F0FB}
+.mod-go{background:#fff;border-radius:10px;padding:8px 0;text-align:center;font-size:12.5px;font-weight:700}
+.mod.y .mod-go{color:#3D2E00}
+.mod.b .mod-go{color:#185FA5}
+
+/* 功能条 */
+.feat{background:#fff;border:1px solid #C9E6F4;border-radius:16px;padding:14px;margin-bottom:14px}
+.feat-t{display:flex;align-items:center;gap:11px;margin-bottom:11px;min-width:0}
+.feat-face{width:46px;flex-shrink:0;min-width:0}
+.feat-face svg{display:block;width:100%;height:auto}
+.feat-t h3{margin:0;font-size:14.5px;font-weight:700;color:#173B52;min-width:0}
+.feat-t p{margin:2px 0 0;font-size:11.5px;color:#5B7A8C;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:#E6F4FC;color:#185FA5;border:1px solid #C9E6F4;border-radius:9px;
+  padding:7px 11px;font-size:12px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip:active{transform:scale(.97)}
+.chip.p{background:#FFF6DC;color:#7A5B00;border-color:#EF9F27}
+.chip.g{background:#EAF3DE;color:#3B6D11;border-color:#C0DD97}
+.chip.r{background:#FCE9E9;color:#A32D2D;border-color:#F09595}
+.chip.v{background:#F3ECFA;color:#6B4394;border-color:#C4A5E0}
+
+/* 说明 */
+.note{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);
+  border-radius:14px;padding:12px 13px;margin-bottom:12px}
+.note h4{margin:0 0 6px;font-size:12.5px;font-weight:700;color:#173B52}
+.note p{margin:0;font-size:12px;color:#4F7185;line-height:1.6;overflow-wrap:anywhere}
+.word-wrap{overflow-wrap:anywhere;word-break:break-word}
+.foot{text-align:center;font-size:11px;color:#5B7A8C;padding:6px 0 0;line-height:1.6}
+</style>
+</head>
+<body>
+
+<div class="bubbles" id="bubbles"></div>
+
+<div id="app">
+
+<div class="hero">
+  <div class="hero-row">
+    <div class="hero-face" id="hero-face"></div>
+    <div class="hero-right">
+      <div class="bubble"><p>今天想练哪一样呀？</p></div>
+      <p class="kicker">海洋 · 学习小站</p>
+      <h1 class="title">海洋学习屋</h1>
+      <p class="sub">听写默写 + 作文辅导，一站式搞定</p>
+    </div>
+  </div>
+</div>
+
+<div class="mods">
+  <div class="mod y" onclick="location.href='dictation/index.html'">
+    <div class="mod-face" id="m-fang"></div>
+    <h2>听写默写</h2>
+    <p>我报词，你来写<br>批改 · 错词本 · 拍照识词</p>
+    <div class="mod-go">开始听写</div>
+  </div>
+  <div class="mod b" onclick="location.href='writing/index.html'">
+    <div class="mod-face" id="m-mo"></div>
+    <h2>作文小导师</h2>
+    <p>20 问帮你想<br>只启发思路，不代写</p>
+    <div class="mod-go">开始辅导</div>
+  </div>
+</div>
+
+<div class="feat">
+  <div class="feat-t">
+    <div class="feat-face" id="f-xing"></div>
+    <div>
+      <h3>今天可以做的事</h3>
+      <p>都是一键直达，不用翻菜单</p>
+    </div>
+  </div>
+  <div class="chips">
+    <div class="chip" onclick="location.href='dictation/index.html'">语音录词</div>
+    <div class="chip p" onclick="location.href='dictation/index.html'">拍照导入</div>
+    <div class="chip g" onclick="location.href='dictation/index.html'">教材词库</div>
+    <div class="chip r" onclick="location.href='dictation/index.html'">错词本</div>
+    <div class="chip v" onclick="location.href='writing/index.html'">拍照识题</div>
+    <div class="chip" onclick="location.href='writing/index.html'">录音说题</div>
+  </div>
+</div>
+
+<div class="feat">
+  <div class="feat-t">
+    <div class="feat-face" id="f-house"></div>
+    <div>
+      <h3>海屋小屋 · 教材词库</h3>
+      <p>语文 12 册 · 英语 10 册，共 22 册内置词表</p>
+    </div>
+  </div>
+  <div class="chips">
+    <div class="chip g" onclick="location.href='dictation/index.html'">一年级上 →</div>
+    <div class="chip g" onclick="location.href='dictation/index.html'">二年级下</div>
+    <div class="chip g" onclick="location.href='dictation/index.html'">三年级上</div>
+    <div class="chip g" onclick="location.href='dictation/index.html'">四年级上</div>
+    <div class="chip g" onclick="location.href='dictation/index.html'">五年级上</div>
+    <div class="chip g" onclick="location.href='dictation/index.html'">六年级上</div>
+    <div class="chip v" onclick="location.href='dictation/index.html'">英语全册</div>
+  </div>
+</div>
+
+<div class="note">
+  <h4>关于这个站</h4>
+  <p>纯本地运行，数据全部存在你自己的设备上，不上传服务器。作文辅导需要你自己填一次火山方舟 API Key，Key 只存在当前页面内存里，刷新即清空。</p>
+</div>
+
+<p class="foot">海洋学习屋 · 家庭自用<br>图形均为原创手绘，与任何既有动画角色无关</p>
+
+</div>
+
+<script src="dictation/chars.js"></script>
+<script>
+(function(){
+  function put(id,s){var e=document.getElementById(id);if(e)e.innerHTML=s;}
+  put('hero-face',CHARS.fang(84));
+  put('m-fang',CHARS.fang(52));
+  put('m-mo',CHARS.mo(52));
+  put('f-xing',CHARS.xing(46));
+  put('f-house',CHARS.house(46));
+
+  var bub=document.getElementById('bubbles');
+  var pos=[[6,12,26],[14,42,16],[84,16,30],[8,68,13],[78,58,20],[92,82,15],[26,88,11]];
+  var h='';
+  for(var i=0;i<pos.length;i++){
+    var cls = i%3===0 ? ' class="f"' : '';
+    h+='<i'+cls+' style="left:'+pos[i][0]+'%;top:'+pos[i][1]+'%;width:'+pos[i][2]+'px;height:'+pos[i][2]+'px"></i>';
+  }
+  bub.innerHTML=h;
+})();
+</script>
+
+</body>
+</html>

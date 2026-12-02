@@ -1,0 +1,24 @@
+{
+  "name": "海洋学习屋 · 听写默写",
+  "short_name": "听写默写",
+  "description": "语文英语家庭听写助手：多孩子账号、教材词库、拍照导入、语音听写、批改与错词本、护眼模式",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EAF6FC",
+  "theme_color": "#3BA7E6",
+  "icons": [
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
