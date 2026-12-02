@@ -449,7 +449,9 @@ textarea{min-height:80px;resize:vertical}
 :root{
   --bg:#EAF6FC; --card:#FFFFFF; --ink:#173B52; --sub:#5B7A8C; --line:#C9E6F4;
   --sea:#7FC7E8; --sea-d:#3BA7E6; --sand:#FFD93B; --coral:#FF9FC4;
-}
+
+  --green:#1B8A4A;
+  --amber:#B7791F;}
 body{background:linear-gradient(180deg,#CDEBFA 0%,var(--bg) 38%)!important}
 .ocean-bar{
   display:flex;align-items:center;gap:9px;background:#FFD93B;border-bottom:1px solid #EF9F27;
@@ -463,6 +465,35 @@ body{background:linear-gradient(180deg,#CDEBFA 0%,var(--bg) 38%)!important}
   padding:6px 11px;font-size:12px;cursor:pointer;color:#3D2E00;font-family:inherit;flex-shrink:0;
 }
 @media (max-width:400px){.ocean-bar .t{font-size:13px}}
+
+/* ===== 数据同步面板 ===== */
+.sync-box{background:var(--bg);border-radius:14px;padding:12px;margin-top:10px;border:1px solid rgba(0,0,0,.06)}
+.sync-box .st{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:3px}
+.sync-box .sd{font-size:11.5px;color:var(--i2);line-height:1.6;margin-bottom:9px}
+.sync-addr-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.sync-addr-row input{flex:1 1 100%;min-width:0;border:1px solid rgba(0,0,0,.14);border-radius:9px;padding:9px 10px;font-size:13px;font-family:inherit;background:#fff;color:var(--ink)}
+.sync-btns{display:flex;gap:7px;flex-wrap:wrap}
+.sync-btns button{flex:1 1 30%;min-width:88px;font-size:12.5px;padding:9px 6px;border-radius:9px;border:1px solid rgba(0,0,0,.12);background:#fff;color:var(--ink);cursor:pointer;font-family:inherit}
+.sync-btns button.primary{background:var(--p,#FF9FC4);color:#4B1528;border-color:transparent;font-weight:700}
+.sync-btns button:disabled{opacity:.55;cursor:not-allowed}
+.sync-auto-row{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--i2);margin-top:9px}
+.sync-auto-row input{width:15px;height:15px;accent-color:var(--p,#FF9FC4)}
+.sync-state{font-size:11.5px;line-height:1.6;color:var(--i2);margin-top:8px;min-height:16px}
+.sync-state.ok{color:#1B8A4A}
+.sync-state.err{color:#C0392B}
+.sync-state.warn{color:#B7791F}
+
+/* 清单卡片上的删除按钮 */
+.qi-del{
+  width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.14);
+  background:#fff;color:var(--i3);font-size:15px;line-height:1;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;padding:0;
+  font-family:inherit;flex:0 0 auto;
+}
+.qi-del:active{background:var(--rl);color:var(--r);border-color:var(--r)}
+
+.sync-hint{font-size:11px;color:var(--i3);line-height:1.6;margin:-2px 0 9px}
+.sync-hint b{color:var(--i2);font-weight:600}
 </style>
 </head>
 <body>
@@ -549,7 +580,7 @@ body{background:linear-gradient(180deg,#CDEBFA 0%,var(--bg) 38%)!important}
 <div id="v-home" class="hide">
   <div class="top"><div class="brand"><span class="mark"></span>我的错题本</div><div class="r" id="home-r"></div></div>
   <div class="wrap">
-    <div class="chars"><span>🧽</span><span>🐙</span><span>🐠</span><span>🍔</span></div>
+    <div class="chars"><span>🐙</span><span>🐠</span><span>🍔</span><span>🌊</span></div>
     <div id="continue-box" class="alert b hide"></div>
     <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
       <div><div class="hi" id="home-hi">你好</div><div class="sub" id="home-sub"></div></div>
@@ -789,6 +820,22 @@ body{background:linear-gradient(180deg,#CDEBFA 0%,var(--bg) 38%)!important}
       <button class="btn g" style="flex:1" onclick="go('v-p-know')">知识点结构</button>
     </div>
     <button class="btn b" style="width:100%;margin-top:8px" onclick="openAI()">AI 助手 · 举一反三 + 找薄弱点</button>
+
+    <div class="sync-box" id="sync-panel">
+      <div class="st">数据同步</div>
+      <div class="sd">平时数据存在这台设备上，不上传。<br>手机和电脑连同一个 WiFi 时，点下面按钮就能同步。</div>
+      <div class="sync-addr-row">
+        <input id="sync-addr" placeholder="填电脑地址，如 http://192.168.2.88:8919" />
+      </div>
+      <div class="sync-hint">在电脑上双击 <b>sync-server/启动同步服务.bat</b>，窗口里会显示这个地址</div>
+      <div class="sync-btns">
+        <button id="sync-test">测试连接</button>
+        <button id="sync-now" class="primary">立即同步</button>
+      </div>
+      <label class="sync-auto-row"><input type="checkbox" id="sync-auto" checked />进入错题本时自动同步一次</label>
+      <div class="sync-state" id="sync-state"></div>
+    </div>
+
     <button class="btn s" onclick="openPaper()">每周小卷 / 周一测验</button>
     <button class="btn g" onclick="testVoice()">试听欢呼声音</button>
   </div>
@@ -875,7 +922,10 @@ body{background:linear-gradient(180deg,#CDEBFA 0%,var(--bg) 38%)!important}
 <div id="v-p-item" class="hide">
   <div class="top"><div class="brand"><span class="mark"></span>错题详情</div><div class="r" id="pi-r"></div></div>
   <div class="wrap" id="pi-body"></div>
-  <div class="wrap"><button class="btn g" onclick="go('v-p-home')">返回</button></div>
+  <div class="wrap">
+    <button class="btn g" onclick="go('v-p-home')">返回</button>
+    <button class="btn r" id="pi-del" style="margin-top:8px;width:100%">删除这条错题</button>
+  </div>
 </div>
 
 <!-- 家长：补题目 -->
@@ -1416,7 +1466,9 @@ function cheerFx(){
 
 </script>
 <script src="../chars.js"></script>
+<script src="../shared/merge.js"></script>
 <script src="cuoti-local.js"></script>
+<script src="sync.js"></script>
 <script>
 /* ================= 状态 ================= */
 function diag(k, v){
@@ -1606,7 +1658,9 @@ function renderHome(j){
       '<div class="top2"><span class="no">' + (i+1) + ' · ' + esc(it.题型||"") + '</span>' +
       '<span style="display:flex;align-items:center;gap:6px">' +
       (it.是欠账 ? '<span class="tag a">欠着的</span>' : '<span class="tag r">' + it.当前阶段 + '</span>') +
-      streakHtml(it.进度) + '</span></div>' +
+      streakHtml(it.进度) +
+      '<button class="qi-del" title="删除这道题" onclick="event.stopPropagation();delItem(' + (it.编号||0) + ')">×</button>' +
+      '</span></div>' +
       '<div style="font-size:15px;line-height:1.7">' + esc(it.题干文本||"（题目待补）") + '</div>' +
       '<div style="margin-top:8px"><span class="tag a">' + esc(it.知识点||"") + '</span>' +
       (it.错因类型 ? ' <span class="tag n">' + esc(it.错因类型) + '</span>' : "") + '</div>' +
@@ -2249,9 +2303,9 @@ var CHEER_WORDS = [
 ];
 
 var CHEER_ACTIONS = [
-  {ch:"🧽🙌"}, {ch:"🐙🎉"}, {ch:"🍔💪"}, {ch:"🐠🤸"}, {ch:"🦀🏆"},
-  {ch:"🐱✌️"}, {ch:"🌟🧽"}, {ch:"🐙💃"}, {ch:"🍔🎯"}, {ch:"🐠🎈"},
-  {ch:"🦀🎊"}, {ch:"🧽🔥"}, {ch:"🐙👍"}, {ch:"🐠🌈"}, {ch:"🧽👑"}
+  {ch:"🌊🙌"}, {ch:"🐙🎉"}, {ch:"🍔💪"}, {ch:"🐠🤸"}, {ch:"🐚🏆"},
+  {ch:"🐱✌️"}, {ch:"🌟🌊"}, {ch:"🐙💃"}, {ch:"🍔🎯"}, {ch:"🐠🎈"},
+  {ch:"🐚🎊"}, {ch:"🌊🔥"}, {ch:"🐙👍"}, {ch:"🐠🌈"}, {ch:"🌊⭐"}
 ];
 
 var CHEER = {used:[], voice:null, tried:0, unlocked:false, spoke:false};
@@ -3216,6 +3270,21 @@ function pickFile(mode){
     var c=document.getElementById('ark-result-card'); if(c) c.style.display='none';
   };
 })();
+
+  /* 删除错题（同步到其他设备） */
+  function delItem(id){
+    if(!id) return;
+    if(!confirm("确定删除这条错题吗？\n删除后会同步到其他设备。")) return;
+    api("/del", {item_id:id}, function(j){
+      if(j && j.ok){
+        go('v-p-home');
+        if(typeof renderHome==='function') renderHome();
+        alert("已删除");
+      } else {
+        alert((j && j.error) || "删除失败");
+      }
+    });
+  }
 
   function openAI(){ go('v-ai'); if(typeof arkInit === 'function') arkInit(); }
 </script>
