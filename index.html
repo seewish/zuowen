@@ -40,7 +40,8 @@ body{
 .sub{margin:4px 0 0;font-size:12px;color:#7A5B00}
 
 /* 模块卡 */
-.mods{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+@media (max-width:640px){.mods{grid-template-columns:1fr 1fr}}
 @media (max-width:400px){.mods{grid-template-columns:1fr}}
 .mod{
   border-radius:20px;padding:14px;border:1px solid;position:relative;overflow:hidden;
@@ -49,17 +50,21 @@ body{
 .mod:active{transform:scale(.98)}
 .mod.y{background:#FFD93B;border-color:#EF9F27}
 .mod.b{background:#3BA7E6;border-color:#185FA5}
+.mod.p{background:#FF9FC4;border-color:#ED93B1}
 .mod-face{width:52px;margin-bottom:9px;min-width:0}
 .mod-face svg{display:block;width:100%;height:auto}
 .mod h2{margin:0;font-size:16px;font-weight:700}
 .mod.y h2{color:#3D2E00}
 .mod.b h2{color:#fff}
+.mod.p h2{color:#4B1528}
 .mod p{margin:3px 0 11px;font-size:11.5px;line-height:1.45;min-width:0;overflow-wrap:anywhere}
 .mod.y p{color:#7A5B00}
 .mod.b p{color:#D6F0FB}
+.mod.p p{color:#993556}
 .mod-go{background:#fff;border-radius:10px;padding:8px 0;text-align:center;font-size:12.5px;font-weight:700}
 .mod.y .mod-go{color:#3D2E00}
 .mod.b .mod-go{color:#185FA5}
+.mod.p .mod-go{color:#993556}
 
 /* 功能条 */
 .feat{background:#fff;border:1px solid #C9E6F4;border-radius:16px;padding:14px;margin-bottom:14px}
@@ -76,6 +81,7 @@ body{
 .chip.g{background:#EAF3DE;color:#3B6D11;border-color:#C0DD97}
 .chip.r{background:#FCE9E9;color:#A32D2D;border-color:#F09595}
 .chip.v{background:#F3ECFA;color:#6B4394;border-color:#C4A5E0}
+.chip.w{background:#FFF6DC;color:#7A5B00;border-color:#EF9F27}
 
 /* 说明 */
 .note{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);
@@ -99,7 +105,7 @@ body{
       <div class="bubble"><p>今天想练哪一样呀？</p></div>
       <p class="kicker">海洋 · 学习小站</p>
       <h1 class="title">海洋学习屋</h1>
-      <p class="sub">听写默写 + 作文辅导，一站式搞定</p>
+      <p class="sub">听写默写 · 作文辅导 · 错题本，一站式搞定</p>
     </div>
   </div>
 </div>
@@ -116,6 +122,12 @@ body{
     <h2>作文小导师</h2>
     <p>20 问帮你想<br>只启发思路，不代写</p>
     <div class="mod-go">开始辅导</div>
+  </div>
+  <div class="mod p" onclick="location.href='cuoti-ai/index.html'">
+    <div class="mod-face" id="m-tuan"></div>
+    <h2>AI 错题本</h2>
+    <p>举一反三 · 找薄弱点<br>扩展题库，越练越准</p>
+    <div class="mod-go">打开助手</div>
   </div>
 </div>
 
@@ -134,6 +146,8 @@ body{
     <div class="chip r" onclick="location.href='dictation/index.html'">错词本</div>
     <div class="chip v" onclick="location.href='writing/index.html'">拍照识题</div>
     <div class="chip" onclick="location.href='writing/index.html'">录音说题</div>
+    <div class="chip r" onclick="location.href='cuoti-ai/index.html'">举一反三</div>
+    <div class="chip w" onclick="location.href='cuoti-ai/index.html'">找薄弱点</div>
   </div>
 </div>
 
@@ -158,14 +172,14 @@ body{
 
 <div class="note">
   <h4>关于这个站</h4>
-  <p>纯本地运行，数据全部存在你自己的设备上，不上传服务器。作文辅导需要你自己填一次火山方舟 API Key，Key 只存在当前页面内存里，刷新即清空。</p>
+  <p>纯本地运行，听写与作文的数据存在你自己的设备上，不上传服务器。作文辅导与错题 AI 助手共用一个火山方舟 API Key，默认只存在当前页面内存里，勾选「记住 Key」可全站共享。AI 错题助手需要你的电脑开着错题本服务，手机连同一个 WiFi 即可。</p>
 </div>
 
 <p class="foot">海洋学习屋 · 家庭自用<br>图形均为原创手绘，与任何既有动画角色无关</p>
 
 </div>
 
-<script src="dictation/chars.js"></script>
+<script src="chars.js"></script>
 <script>
 (function(){
   function put(id,s){var e=document.getElementById(id);if(e)e.innerHTML=s;}
@@ -174,6 +188,7 @@ body{
   put('m-mo',CHARS.mo(52));
   put('f-xing',CHARS.xing(46));
   put('f-house',CHARS.house(46));
+  put('m-tuan',CHARS.tuan(52));
 
   var bub=document.getElementById('bubbles');
   var pos=[[6,12,26],[14,42,16],[84,16,30],[8,68,13],[78,58,20],[92,82,15],[26,88,11]];
