@@ -414,10 +414,11 @@ server.listen(CFG.port, CFG.host, () => {
   console.log('  ─────────────────────────────────────');
   console.log('  手机上填这个地址（同一 WiFi 下）：');
   lanAddresses().forEach(a => {
-    console.log('    http://' + a.address + ':' + CFG.port);
+    console.log('    >>> http://' + a.address + ':' + CFG.port + ' <<<');
   });
   console.log('');
-  console.log('  按 Ctrl+C 停止');
+  console.log('  用完在这个窗口按 Ctrl+C 即可停止服务。');
+  console.log('  （平时不用开着，需要同步时再双击 start-sync.bat）');
   console.log('');
 });
 
